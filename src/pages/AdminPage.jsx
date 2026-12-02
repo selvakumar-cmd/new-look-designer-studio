@@ -24,6 +24,8 @@ import {
   FileEdit,
   Ruler,
   Receipt,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import OrderFormModal from '../components/OrderFormModal';
 import InvoiceModal from '../components/InvoiceModal';
@@ -73,6 +75,7 @@ export default function AdminPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('enquiries');
 
@@ -137,6 +140,7 @@ export default function AdminPage() {
       setError(res.error);
     } else {
       setError('');
+      setShowPassword(false);
     }
   };
 
@@ -322,14 +326,24 @@ export default function AdminPage() {
               <label className="block font-crest text-[10px] uppercase tracking-[0.16em] font-semibold text-[#C9C1B2] mb-1.5">
                 Password
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full rounded-xl border border-[#C89B3C]/35 bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45 px-4 py-3 text-sm focus:outline-none focus:border-[#F1D58A]"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full rounded-xl border border-[#C89B3C]/35 bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45 pl-4 pr-12 py-3 text-sm focus:outline-none focus:border-[#F1D58A]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3.5 flex items-center justify-center text-[#C9C1B2] hover:text-[#F1D58A] transition-colors cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
