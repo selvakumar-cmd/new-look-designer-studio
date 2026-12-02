@@ -1,0 +1,623 @@
+/**
+ * Renders the Cash Bill / Invoice in the client's ornate Gold-Frame & Midnight Navy
+ * layout onto a crisp high-resolution A4 canvas and exports a standard 1-page PDF.
+ */
+
+export function numberToIndianWords(amount) {
+  const num = Math.floor(Math.max(0, Number(amount) || 0));
+  if (num === 0) return 'Zero Rupees Only';
+
+  const ones = [
+    '',
+    'One',
+    'Two',
+    'Three',
+    'Four',
+    'Five',
+    'Six',
+    'Seven',
+    'Eight',
+    'Nine',
+    'Ten',
+    'Eleven',
+    'Twelve',
+    'Thirteen',
+    'Fourteen',
+    'Fifteen',
+    'Sixteen',
+    'Seventeen',
+    'Eighteen',
+    'Nineteen',
+  ];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  const twoDigits = (n) => {
+    if (n < 20) return ones[n];
+    return `${tens[Math.floor(n / 10)]}${n % 10 ? ` ${ones[n % 10]}` : ''}`;
+  };
+
+  const threeDigits = (n) => {
+    const h = Math.floor(n / 100);
+    const rem = n % 100;
+    const hPart = h ? `${ones[h]} Hundred` : '';
+    const rPart = rem ? twoDigits(rem) : '';
+    return [hPart, rPart].filter(Boolean).join(' ');
+  };
+
+  const parts = [];
+  const crore = Math.floor(num / 10000000);
+  const lakh = Math.floor((num % 10000000) / 100000);
+  const thousand = Math.floor((num % 100000) / 1000);
+  const rest = num % 1000;
+
+  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+  if (rest) parts.push(threeDigits(rest));
+
+  return `${parts.join(' ')} Rupees Only`;
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (!words.length) return [''];
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i += 1) {
+    const test = `${current} ${words[i]}`;
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+function formatRowTotal(row) {
+  const qty = Number(row.qty) || 0;
+  const rate = Number(row.rate) || 0;
+  const total = Math.max(0, qty * rate);
+  return { total, rs: Math.floor(total) };
+}
+
+function drawCornerFlourish(ctx, cx, cy, flipX, flipY, goldColor) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(flipX, flipY);
+  ctx.strokeStyle = goldColor;
+  ctx.fillStyle = goldColor;
+  ctx.lineWidth = 2.5;
+
+  // Classic ornamental frame corner curves
+  ctx.beginPath();
+  ctx.moveTo(0, 42);
+  ctx.bezierCurveTo(6, 18, 18, 6, 42, 0);
+  ctx.stroke();
+
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 26);
+  ctx.quadraticCurveTo(18, 22, 26, 0);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(14, 14, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(54, 4, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(4, 54, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function canvasToPdfBlob(canvas) {
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const imgBytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    imgBytes[i] = binary.charCodeAt(i);
+  }
+
+  // Fit cleanly inside A4 portrait (595.28 x 841.89 pt) with 18pt margin
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const margin = 18;
+  const availW = pageW - margin * 2;
+  const availH = pageH - margin * 2;
+  const scale = Math.min(availW / canvas.width, availH / canvas.height);
+  const drawW = +(canvas.width * scale).toFixed(2);
+  const drawH = +(canvas.height * scale).toFixed(2);
+  const drawX = +((pageW - drawW) / 2).toFixed(2);
+  const drawY = +(pageH - margin - drawH).toFixed(2);
+
+  const enc = new TextEncoder();
+  const contentStream = `q\n${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm\n/Im0 Do\nQ\n`;
+  const contentBytes = enc.encode(contentStream);
+
+  const parts = [];
+  const offsets = [0];
+  let byteLen = 0;
+
+  const pushStr = (str) => {
+    const b = enc.encode(str);
+    parts.push(b);
+    byteLen += b.length;
+  };
+  const pushBytes = (arr) => {
+    parts.push(arr);
+    byteLen += arr.length;
+  };
+
+  pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+  offsets[1] = byteLen;
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  offsets[2] = byteLen;
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+  offsets[3] = byteLen;
+  pushStr(
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`
+  );
+
+  offsets[4] = byteLen;
+  pushStr(
+    `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`
+  );
+  pushBytes(imgBytes);
+  pushStr('\nendstream\nendobj\n');
+
+  offsets[5] = byteLen;
+  pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+  pushBytes(contentBytes);
+  pushStr('endstream\nendobj\n');
+
+  const xrefStart = byteLen;
+  pushStr(`xref\n0 6\n0000000000 65535 f \n`);
+  for (let i = 1; i <= 5; i += 1) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+export async function downloadInvoicePdf(payload, studioInfo) {
+  const NAVY = '#0B1548';
+  const GOLD = '#C89B3C';
+  const GOLD_LIGHT = '#F1D58A';
+  const SLATE = '#4A5568';
+  const TINT = '#EEF1F8';
+  const FONT = '"Plus Jakarta Sans", "Segoe UI", Arial, sans-serif';
+  const SERIF = '"Cormorant Garamond", Georgia, serif';
+
+  const W = 1240;
+  const outerPad = 42;
+  const innerPad = 44;
+  const contentX = outerPad + innerPad;
+  const contentW = W - contentX * 2;
+  const items = payload.items || [];
+
+  const measCanvas = document.createElement('canvas');
+  const mCtx = measCanvas.getContext('2d');
+  mCtx.font = `500 22px ${FONT}`;
+
+  const colNo = 76;
+  const colQty = 110;
+  const colRate = 170;
+  const colTotal = 180;
+  const colServices = contentW - (colNo + colQty + colRate + colTotal);
+
+  const measuredRows = items.map((row) => {
+    const lines = wrapText(mCtx, row.particulars || 'Custom Tailoring', colServices - 32);
+    return { row, lines, h: Math.max(58, lines.length * 30 + 28) };
+  });
+
+  const itemsH = measuredRows.reduce((s, r) => s + r.h, 0);
+  const logoImg = await loadImage('/images/logo-n-gold.jpg');
+
+  const advNum = Number(payload.advancePaid) || 0;
+  const grandTotal = items.reduce((s, r) => s + formatRowTotal(r).total, 0);
+  const balanceDue = Math.max(0, grandTotal - advNum);
+
+  const headerH = 242;
+  const metaH = 112;
+  const billToH = 132;
+  const theadH = 56;
+  const subtotalH = 56;
+  const summarySignatureH = 440;
+  const bottomFooterH = 54;
+
+  const minH = 1754;
+  const neededH =
+    outerPad * 2 +
+    28 +
+    headerH +
+    metaH +
+    billToH +
+    theadH +
+    Math.max(itemsH, 420) +
+    subtotalH +
+    summarySignatureH +
+    bottomFooterH;
+  const H = Math.max(minH, neededH);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Crisp ivory-white background
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer Gold Border + Corner Flourishes (matching reference pattern)
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(outerPad, outerPad, W - outerPad * 2, H - outerPad * 2);
+
+  drawCornerFlourish(ctx, outerPad + 10, outerPad + 10, 1, 1, GOLD);
+  drawCornerFlourish(ctx, W - outerPad - 10, outerPad + 10, -1, 1, GOLD);
+  drawCornerFlourish(ctx, outerPad + 10, H - outerPad - 10, 1, -1, GOLD);
+  drawCornerFlourish(ctx, W - outerPad - 10, H - outerPad - 10, -1, -1, GOLD);
+
+  let y = outerPad + 34;
+
+  // 1. Top Header Band (Logo Box Left, Studio Details Center, CASH BILL Badge Right)
+  const logoBoxSize = 158;
+  const logoX = contentX;
+  const logoY = y + 10;
+
+  // Midnight Navy rounded square badge for Gold N logo
+  ctx.fillStyle = NAVY;
+  ctx.beginPath();
+  ctx.roundRect(logoX, logoY, logoBoxSize, logoBoxSize, 14);
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(logoX, logoY, logoBoxSize, logoBoxSize, 14);
+  ctx.stroke();
+
+  if (logoImg) {
+    const padIn = 18;
+    const lw = logoBoxSize - padIn * 2;
+    const lh = Math.round((logoImg.height / logoImg.width) * lw);
+    ctx.drawImage(logoImg, logoX + padIn, logoY + (logoBoxSize - lh) / 2, lw, lh);
+  }
+
+  // Studio Name & Contact Details
+  const infoX = logoX + logoBoxSize + 34;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 42px ${SERIF}`;
+  ctx.fillText('New Look Designer Studio', infoX, y + 36);
+
+  // Phone + Email line with gold dots/badges
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.arc(infoX + 9, y + 86, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 10px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('C', infoX + 9, y + 87);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = NAVY;
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText('97911 35987', infoX + 26, y + 87);
+
+  const phoneW = ctx.measureText('97911 35987').width;
+  const mailIconX = infoX + 26 + phoneW + 26;
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.roundRect(mailIconX, y + 78, 18, 14, 3);
+  ctx.fill();
+  ctx.fillStyle = NAVY;
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText(studioInfo?.email || 'looknew1993@gmail.com', mailIconX + 26, y + 87);
+
+  // Instagram ID row
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.roundRect(infoX, y + 114, 18, 18, 4);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(infoX + 9, y + 123, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = NAVY;
+  ctx.font = `600 19px ${FONT}`;
+  ctx.fillText(studioInfo?.instagramHandle || '@newlookdesigner_1993', infoX + 26, y + 124);
+
+  // Address lines
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.arc(infoX + 9, y + 162, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText('8/352, MGR Street, Vijaya Nagaram, Medavakkam,', infoX + 26, y + 162);
+  ctx.fillText('Chennai, Tamil Nadu - 600100', infoX + 26, y + 190);
+
+  // Top-right CASH BILL / INVOICE + ORIGINAL FOR RECIPIENT
+  const rightEdge = contentX + contentW;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 25px ${FONT}`;
+  ctx.fillText('CASH BILL / INVOICE', rightEdge, y + 32);
+
+  const badgeW = 248;
+  const badgeH = 34;
+  ctx.fillStyle = NAVY;
+  ctx.beginPath();
+  ctx.roundRect(rightEdge - badgeW, y + 58, badgeW, badgeH, 6);
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(rightEdge - badgeW, y + 58, badgeW, badgeH, 6);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = GOLD_LIGHT;
+  ctx.font = `700 13px ${FONT}`;
+  ctx.fillText('ORIGINAL FOR RECIPIENT', rightEdge - badgeW / 2, y + 76);
+
+  y += headerH;
+
+  // Gold horizontal divider
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(contentX, y, contentW, 2.5);
+  y += 2;
+
+  // 2. Metadata Row (Invoice No. | Invoice Date | Due Date)
+  ctx.textAlign = 'left';
+  ctx.fillStyle = SLATE;
+  ctx.font = `600 19px ${FONT}`;
+  ctx.fillText('Invoice No.', contentX, y + 36);
+  ctx.fillText('Invoice Date', contentX + 250, y + 36);
+  ctx.fillText('Due Date', contentX + 510, y + 36);
+
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 22px ${FONT}`;
+  ctx.fillText(String(payload.billNo || '-'), contentX, y + 72);
+  ctx.fillText(String(payload.billDate || '-'), contentX + 250, y + 72);
+  ctx.fillText(String(payload.dueDate || 'On Delivery'), contentX + 510, y + 72);
+  y += metaH;
+
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(contentX, y, contentW, 2);
+  y += 2;
+
+  // 3. Bill To Section
+  ctx.fillStyle = SLATE;
+  ctx.font = `700 20px ${FONT}`;
+  ctx.fillText('Bill To', contentX, y + 36);
+
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 26px ${FONT}`;
+  ctx.fillText(String(payload.customerName || 'Customer'), contentX, y + 72);
+
+  ctx.fillStyle = SLATE;
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText(`Mobile ${payload.customerPhone || '-'}`, contentX, y + 106);
+  y += billToH;
+
+  // 4. Table Header Bar (Midnight Navy #0B1548 with Gold Text)
+  const xNo = contentX;
+  const xSrv = xNo + colNo;
+  const xQty = xSrv + colServices;
+  const xRate = xQty + colQty;
+  const xTot = xRate + colRate;
+
+  ctx.fillStyle = NAVY;
+  ctx.fillRect(contentX, y, contentW, theadH);
+
+  ctx.fillStyle = GOLD_LIGHT;
+  ctx.font = `700 20px ${FONT}`;
+  ctx.textBaseline = 'middle';
+  const thY = y + theadH / 2 + 1;
+
+  ctx.textAlign = 'center';
+  ctx.fillText('No', xNo + colNo / 2, thY);
+  ctx.textAlign = 'left';
+  ctx.fillText('SERVICES', xSrv + 14, thY);
+  ctx.textAlign = 'center';
+  ctx.fillText('Qty.', xQty + colQty / 2, thY);
+  ctx.textAlign = 'right';
+  ctx.fillText('Rate', xRate + colRate - 22, thY);
+  ctx.fillText('Total', contentX + contentW - 18, thY);
+  y += theadH;
+
+  // 5. Service Item Rows
+  const bodyAreaH = Math.max(
+    itemsH,
+    H - outerPad - bottomFooterH - summarySignatureH - subtotalH - y
+  );
+  const bodyStartY = y;
+
+  measuredRows.forEach((entry, idx) => {
+    const { row, lines, h } = entry;
+    const { rs } = formatRowTotal(row);
+    const midY = y + h / 2;
+
+    ctx.fillStyle = NAVY;
+    ctx.font = `600 20px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(idx + 1), xNo + colNo / 2, midY);
+
+    ctx.textAlign = 'left';
+    ctx.font = `500 22px ${FONT}`;
+    lines.forEach((ln, li) => {
+      ctx.fillText(ln, xSrv + 14, y + 30 + li * 30);
+    });
+
+    ctx.textAlign = 'center';
+    ctx.font = `600 20px ${FONT}`;
+    ctx.fillText(String(row.qty || 1), xQty + colQty / 2, midY);
+
+    ctx.textAlign = 'right';
+    ctx.fillText(`₹${Number(row.rate || 0).toLocaleString('en-IN')}`, xRate + colRate - 22, midY);
+
+    ctx.font = `700 21px ${FONT}`;
+    ctx.fillText(`₹${rs.toLocaleString('en-IN')}`, contentX + contentW - 18, midY);
+
+    y += h;
+    ctx.fillStyle = 'rgba(200,155,60,0.22)';
+    ctx.fillRect(contentX, y, contentW, 1);
+  });
+
+  y = bodyStartY + bodyAreaH;
+
+  // 6. SUBTOTAL Band
+  ctx.fillStyle = TINT;
+  ctx.fillRect(contentX, y, contentW, subtotalH);
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 21px ${FONT}`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText('SUBTOTAL', xSrv + 14, y + subtotalH / 2);
+  ctx.textAlign = 'right';
+  ctx.fillText(`₹${Math.floor(grandTotal).toLocaleString('en-IN')}`, contentX + contentW - 18, y + subtotalH / 2);
+  y += subtotalH + 24;
+
+  // 7. Bottom Right Summary Totals + Amount in Words + Gold-Bordered Signature Box
+  const sumLeftX = contentX + Math.round(contentW * 0.48);
+
+  // Total Amount
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 24px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('Total Amount', sumLeftX, y + 20);
+  ctx.textAlign = 'right';
+  ctx.fillText(`₹${Math.floor(grandTotal).toLocaleString('en-IN')}`, rightEdge, y + 20);
+
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(sumLeftX, y + 46, rightEdge - sumLeftX, 2);
+
+  // Received Amount (Advance)
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 21px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('Received Amount', sumLeftX, y + 74);
+  ctx.fillStyle = NAVY;
+  ctx.font = `600 21px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`₹${advNum.toLocaleString('en-IN')}`, rightEdge, y + 74);
+
+  let wordsY = y + 124;
+  if (advNum > 0) {
+    ctx.fillStyle = NAVY;
+    ctx.font = `700 21px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('Balance Due', sumLeftX, y + 112);
+    ctx.textAlign = 'right';
+    ctx.fillText(`₹${Math.floor(balanceDue).toLocaleString('en-IN')}`, rightEdge, y + 112);
+    wordsY = y + 162;
+  }
+
+  // Total Amount (in words)
+  ctx.textAlign = 'left';
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 20px ${FONT}`;
+  ctx.fillText('Total Amount (in words)', sumLeftX, wordsY);
+
+  const wordLines = wrapText(mCtx, numberToIndianWords(grandTotal), rightEdge - sumLeftX);
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 19px ${FONT}`;
+  wordLines.slice(0, 2).forEach((wl, idx) => {
+    ctx.fillText(wl, sumLeftX, wordsY + 30 + idx * 26);
+  });
+
+  // Gold-Bordered Signature Card Box (bottom-right)
+  const sigBoxY = wordsY + 78;
+  const sigBoxH = 172;
+  const sigBoxW = rightEdge - sumLeftX;
+  ctx.fillStyle = '#FFFDF9';
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(sumLeftX, sigBoxY, sigBoxW, sigBoxH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  const sigCenterX = sumLeftX + sigBoxW / 2;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = NAVY;
+  ctx.font = `italic 700 32px ${SERIF}`;
+  ctx.fillText('Safiullah Hussain', sigCenterX, sigBoxY + 52);
+
+  ctx.fillStyle = GOLD;
+  ctx.font = `700 12px ${FONT}`;
+  ctx.fillText('F A S H I O N   D E S I G N E R', sigCenterX, sigBoxY + 80);
+
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 19px ${FONT}`;
+  ctx.fillText('Signature', sigCenterX, sigBoxY + 118);
+
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText('New Look Designer Studio', sigCenterX, sigBoxY + 146);
+
+  // Left-side subtle terms beside signature
+  ctx.textAlign = 'left';
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 17px ${FONT}`;
+  ctx.fillText('Goods once sold cannot be taken or exchanged.', contentX, sigBoxY + 114);
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillStyle = NAVY;
+  ctx.fillText('E.&O.E.', contentX, sigBoxY + 142);
+
+  // Subtle bottom brand bar
+  ctx.textAlign = 'center';
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 15px ${FONT}`;
+  ctx.fillText(
+    'New Look Designer Studio  ·  Est. 1993  ·  Customized Bridal, Men’s & Kids’ Tailoring',
+    W / 2,
+    H - outerPad - 24
+  );
+
+  // Trigger instant browser download
+  const pdfBlob = canvasToPdfBlob(canvas);
+  const safeNo = String(payload.billNo || 'bill').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  const safeName =
+    String(payload.customerName || 'customer')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'customer';
+  const filename = `NewLook-CashBill-${safeNo}-${safeName}.pdf`;
+
+  const url = URL.createObjectURL(pdfBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+  return filename;
+}

@@ -1,0 +1,16 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Local environment secrets
+.env
+.env.local
+.env.*.local
+
+# Deployment & OS files
+.vercel
+.DS_Store
+Thumbs.db
+*.local
+*.log

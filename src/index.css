@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-crest: 'Cinzel', Georgia, serif;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #070709;
+    color: #F3EBD9;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  .font-crest {
+    font-family: var(--font-crest);
+  }
+}
+
+/* Luxury Metallic Champagne Gold Foil Text */
+.text-gold-foil {
+  background: linear-gradient(120deg, #C89B3C 0%, #F7DF99 45%, #D4AF37 75%, #F2D68A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Dior / Black-Label Jet Obsidian Hero & Primary Sections */
+.bg-noir-royal {
+  background-color: #070709;
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(212, 175, 55, 0.13), transparent 46%),
+    radial-gradient(circle at 85% 78%, rgba(44, 44, 54, 0.45), transparent 48%),
+    radial-gradient(rgba(241, 213, 138, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 30px 30px;
+}
+
+/* Secondary Smoked Charcoal Obsidian Band */
+.bg-noir-velvet {
+  background-color: #0D0D10;
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(212, 175, 55, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(36, 36, 44, 0.38), transparent 45%),
+    radial-gradient(rgba(229, 198, 128, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px;
+}
+
+/* Elevated Obsidian Card Shadow */
+.couture-frame {
+  position: relative;
+  box-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.8);
+}
+
+.wax-seal {
+  background: radial-gradient(circle at 32% 28%, #8E2335, #57121E 65%, #2B070D 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(241, 213, 138, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.65);
+}
+
+/* Marquee Ticker */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes floatSpark {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.animate-spark {
+  animation: floatSpark 4s ease-in-out infinite;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .printable-order-slip,
+  .printable-order-slip *,
+  .printable-invoice,
+  .printable-invoice * {
+    visibility: visible !important;
+  }
+  .printable-order-slip,
+  .printable-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .printable-order-slip *,
+  .printable-order-slip td,
+  .printable-order-slip th {
+    color: #000000 !important;
+    background-color: transparent !important;
+    border-color: #111111 !important;
+    box-shadow: none !important;
+  }
+  .printable-order-slip input,
+  .printable-order-slip textarea,
+  .printable-order-slip select {
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+  .printable-invoice,
+  .printable-invoice * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
