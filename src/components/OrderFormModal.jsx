@@ -4,7 +4,6 @@ import {
   TOP_MEASUREMENT_FIELDS,
   BOTTOM_MEASUREMENT_FIELDS,
   ALL_SERVICE_GROUPS,
-  STUDIO_INFO,
   buildCustomerWhatsAppLink,
 } from '../data/studioData';
 
@@ -182,11 +181,10 @@ export default function OrderFormModal({
                     />
                   </div>
                   <div>
-                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#C9C1B2] font-crest">
-                      Masha Allah · {STUDIO_INFO.phoneRaw}
-                    </p>
-                    <h2 className="font-editorial text-2xl font-bold text-[#FFFDF9] leading-none mt-0.5">
-                      New Look{' '}
+                    <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none">
+                      <span className="font-editorial text-3xl sm:text-4xl font-bold text-[#FFFDF9] leading-none">
+                        New Look
+                      </span>
                       <span className="font-crest text-xs tracking-[0.18em] text-[#F1D58A] font-semibold">
                         DESIGNER STUDIO
                       </span>
