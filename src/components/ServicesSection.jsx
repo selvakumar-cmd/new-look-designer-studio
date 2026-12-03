@@ -22,7 +22,7 @@ export default function ServicesSection({ onOpenBooking }) {
             Crafted for Every Occasion &amp; Silhouette
           </h2>
           <p className="text-base sm:text-lg text-[#C9C1B2]">
-            From hand-embroidered Muhurtham blouses and bridal lehengas to tailored men&apos;s bandhgalas, family twinning ensembles, and heirloom restyling.
+            From hand-embroidered Muhurtham blouses and bridal lehengas to tailored men&apos;s bandhgalas, kids&apos; &amp; pet wear ensembles, heirloom restyling, and upcoming franchise partnerships.
           </p>
         </div>
 
@@ -62,7 +62,13 @@ export default function ServicesSection({ onOpenBooking }) {
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <span className="h-3 w-px bg-[#C89B3C]/45" />
-                    <span className="inline-flex items-center px-3 py-1 rounded-full font-crest text-[9.5px] uppercase tracking-[0.16em] font-semibold bg-[#1E1E24] text-[#F1D58A] border border-[#C89B3C]/35">
+                    <span
+                      className={`inline-flex items-center px-3 py-1 rounded-full font-crest text-[9.5px] uppercase tracking-[0.16em] font-semibold border ${
+                        service.badge === 'Coming Soon'
+                          ? 'bg-[#D4AF37]/20 text-[#F1D58A] border-[#F1D58A]/65 font-bold'
+                          : 'bg-[#1E1E24] text-[#F1D58A] border-[#C89B3C]/35'
+                      }`}
+                    >
                       {service.badge}
                     </span>
                   </div>

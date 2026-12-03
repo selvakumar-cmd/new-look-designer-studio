@@ -52,9 +52,12 @@ function mapRowToEnquiry(row) {
 }
 
 export function StudioProvider({ children }) {
-  const [services, setServices] = useState(() =>
-    loadFromStorage(STORAGE_KEYS.services, INITIAL_SERVICES)
-  );
+  const [services, setServices] = useState(() => {
+    const stored = loadFromStorage(STORAGE_KEYS.services, INITIAL_SERVICES);
+    const existingIds = new Set(stored.map((s) => s.id));
+    const missing = INITIAL_SERVICES.filter((s) => !existingIds.has(s.id));
+    return missing.length > 0 ? [...stored, ...missing] : stored;
+  });
   const [lookbook, setLookbook] = useState(() =>
     loadFromStorage(STORAGE_KEYS.lookbook, INITIAL_LOOKBOOK)
   );

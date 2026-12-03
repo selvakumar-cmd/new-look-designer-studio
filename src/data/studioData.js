@@ -52,7 +52,9 @@ export const SERVICE_CATEGORIES = [
   'Bridal & Women',
   'Men & Tailoring',
   'Kids & Family',
+  "Pet's Wear",
   'Restyling & Care',
+  'Franchise',
 ];
 
 export const ALL_SERVICE_GROUPS = [
@@ -62,6 +64,7 @@ export const ALL_SERVICE_GROUPS = [
       'Private Bridal / Bespoke Consultation',
       'Studio Heritage Consultation',
       'Custom Order Inspired by Studio Gallery',
+      'New Look Studio Franchise (Coming Soon)',
     ],
   },
   {
@@ -88,10 +91,11 @@ export const ALL_SERVICE_GROUPS = [
     ],
   },
   {
-    group: "Kids' & Family Ensembles",
+    group: "Kids', Family & Pet Couture",
     options: [
       "Kids' Couture & Family Matching Sets",
       "Children's Fashion & Pattu Pavadai",
+      "Pet's Wear & Festive Pet Couture",
     ],
   },
   {
@@ -214,6 +218,36 @@ export const INITIAL_SERVICES = [
       'Zero-hesitation alterations and fine adjustments for designer blouses, bridal outfits, suits, and ready-made garments until the fit feels effortless.',
     highlights: ['Same-Week Turnaround', 'Armhole & Bust Refitting', 'Complimentary Fit Check'],
     featured: false,
+  },
+  {
+    id: 'pets-wear-couture',
+    title: "Pet's Wear & Festive Pet Couture",
+    category: "Pet's Wear",
+    badge: 'Bespoke Pet Fit',
+    turnaround: '3 – 7 Days',
+    description:
+      'Custom-tailored festive ethnic wear, wedding pattu outfits, bow-tie tuxedos, and breathable everyday coats designed for comfort and adorable family twinning.',
+    highlights: [
+      'Wedding & Family Twinning Sets',
+      'Soft Breathable Silk & Cotton Linings',
+      'Custom Chest & Collar Fit',
+    ],
+    featured: true,
+  },
+  {
+    id: 'franchise-coming-soon',
+    title: 'New Look Studio Franchise (Coming Soon)',
+    category: 'Franchise',
+    badge: 'Coming Soon',
+    turnaround: 'Coming Soon',
+    description:
+      "Partner with Chennai's trusted couture atelier since 1993. Turnkey New Look Designer Studio franchise opportunities with our bridal, Aari embroidery, and pattern-drafting systems.",
+    highlights: [
+      'Proven 30+ Year Heritage Brand',
+      '18-Point Pattern & Aari Craft Training',
+      'Early Partner Interest Open Now',
+    ],
+    featured: true,
   },
 ];
 
