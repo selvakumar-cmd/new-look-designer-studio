@@ -173,11 +173,11 @@ export default function OrderFormModal({
               {/* Slip Header */}
               <div className="p-4 border-b border-[#C89B3C]/35 flex flex-wrap items-center justify-between gap-3 bg-[#141418]">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full p-0.5 bg-gradient-to-br from-[#C89B3C] to-[#F1D58A] overflow-hidden shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#0B1548] border border-[#C89B3C]/75 p-1.5 flex items-center justify-center shadow-md overflow-hidden shrink-0">
                     <img
-                      src="/images/logo.jpg"
+                      src="/images/logo-n-gold.jpg"
                       alt="New Look Designer Studio Logo"
-                      className="w-full h-full object-cover rounded-full bg-[#FAF6EC]"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                   <div>

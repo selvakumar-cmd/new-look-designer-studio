@@ -22,11 +22,11 @@ export default function Footer() {
           <div className="grid md:grid-cols-12 gap-10 pb-12 border-b border-[#C89B3C]/20">
             <div className="md:col-span-5 space-y-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-13 h-13 rounded-full p-0.5 bg-gradient-to-br from-[#C89B3C] via-[#F1D58A] to-[#8A6118] shadow-md shrink-0 overflow-hidden">
+                <div className="w-13 h-13 rounded-xl bg-[#0B1548] border border-[#C89B3C]/75 p-1.5 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
                   <img
-                    src="/images/logo.jpg"
+                    src="/images/logo-n-gold.jpg"
                     alt="New Look Designer Studio Logo"
-                    className="w-full h-full object-cover rounded-full bg-[#FAF6EC]"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div>

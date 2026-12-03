@@ -29,11 +29,11 @@ export default function Navbar({ onOpenBooking }) {
       <nav className="bg-[#09090C]/95 backdrop-blur-lg border-b border-[#C89B3C]/30 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.75)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3.5 group">
-            <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-br from-[#C89B3C] via-[#F1D58A] to-[#8A6118] shadow-md group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#0B1548] border border-[#C89B3C]/75 p-1.5 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform overflow-hidden shrink-0">
               <img
-                src="/images/logo.jpg"
+                src="/images/logo-n-gold.jpg"
                 alt="New Look Designer Studio Logo"
-                className="w-full h-full object-cover rounded-full bg-[#FAF6EC]"
+                className="w-full h-full object-contain"
               />
             </div>
             <div>

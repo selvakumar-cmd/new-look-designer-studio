@@ -283,11 +283,11 @@ export default function AdminPage() {
       <section className="min-h-[80vh] bg-noir-royal flex items-center justify-center px-4 py-16">
         <div className="max-w-md w-full rounded-2xl bg-[#141418] border border-[#C89B3C]/65 p-8 sm:p-10 shadow-2xl text-[#F3EBD9]">
           <div className="flex flex-col items-center text-center mb-7">
-            <div className="w-18 h-18 rounded-full p-0.5 bg-gradient-to-br from-[#C89B3C] via-[#F1D58A] to-[#8A6118] shadow-xl mb-4 overflow-hidden">
+            <div className="w-18 h-18 rounded-2xl bg-[#0B1548] border-2 border-[#C89B3C]/80 p-2 flex items-center justify-center shadow-xl mb-4 overflow-hidden">
               <img
-                src="/images/logo.jpg"
+                src="/images/logo-n-gold.jpg"
                 alt="New Look Designer Studio Logo"
-                className="w-full h-full object-cover rounded-full bg-[#FAF6EC]"
+                className="w-full h-full object-contain"
               />
             </div>
             <p className="font-crest text-[10.5px] uppercase tracking-[0.24em] text-[#F1D58A] font-bold">
