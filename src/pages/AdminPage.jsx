@@ -35,6 +35,7 @@ import { useStudio } from '../context/StudioContext';
 import {
   SERVICE_CATEGORIES,
   ALL_SERVICE_GROUPS,
+  OCCASION_PRESETS,
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
   normalizeIndianPhone,
@@ -66,6 +67,8 @@ export default function AdminPage() {
     updateReview,
     archivePhotos,
     addArchivePhoto,
+    occasionWish,
+    updateOccasionWish,
     resetDemoData,
     isSupabaseConfigured,
     syncLoading,
@@ -112,6 +115,13 @@ export default function AdminPage() {
   const [serviceAdded, setServiceAdded] = useState(false);
   const [reviewAdded, setReviewAdded] = useState(false);
 
+  const [wishEnabled, setWishEnabled] = useState(Boolean(occasionWish?.enabled));
+  const [wishTag, setWishTag] = useState(occasionWish?.tag || '');
+  const [wishHeadline, setWishHeadline] = useState(occasionWish?.headline || '');
+  const [wishSubtext, setWishSubtext] = useState(occasionWish?.subtext || '');
+  const [wishCta, setWishCta] = useState(occasionWish?.ctaLabel || 'Book Festive Fitting');
+  const [wishSaved, setWishSaved] = useState(false);
+
   const filteredEnquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const qDigits = q.replace(/\D/g, '');
@@ -153,7 +163,7 @@ export default function AdminPage() {
   const buildStageMessage = (enq, stage) => {
     switch (stage) {
       case 'ThankYou':
-        return `Hello ${enq.name}, thank you for contacting New Look Designer Studio! ✨ We received your enquiry for "${enq.service}". Our Medavakkam atelier team will assist you shortly. Call ${STUDIO_INFO.phoneDisplay} anytime.`;
+        return `Thank You for Choosing New Look Designer Studio! ✨ Dear ${enq.name}, thank you for your enquiry for "${enq.service}". Our Medavakkam atelier team will assist you shortly. Call ${STUDIO_INFO.phoneDisplay} anytime.`;
       case 'Work Started':
         return `Hello ${enq.name}, great news from New Look Designer Studio! ✂️✨ Our master tailors have started working on your "${enq.service}"${
           enq.eventDate && enq.eventDate !== 'Flexible' ? ` (Target Date: ${enq.eventDate})` : ''
@@ -276,6 +286,36 @@ export default function AdminPage() {
     setPhotoTitle('');
     setPhotoAdded(true);
     setTimeout(() => setPhotoAdded(false), 3000);
+  };
+
+  const applyWishPreset = (preset) => {
+    setWishEnabled(true);
+    setWishTag(preset.tag);
+    setWishHeadline(preset.headline);
+    setWishSubtext(preset.subtext);
+    setWishCta(preset.ctaLabel || 'Book Festive Fitting');
+    updateOccasionWish({
+      enabled: true,
+      tag: preset.tag,
+      headline: preset.headline,
+      subtext: preset.subtext,
+      ctaLabel: preset.ctaLabel || 'Book Festive Fitting',
+    });
+    setWishSaved(true);
+    setTimeout(() => setWishSaved(false), 3000);
+  };
+
+  const handleSaveWish = (e) => {
+    e.preventDefault();
+    updateOccasionWish({
+      enabled: wishEnabled,
+      tag: wishTag.trim() || "Season's Greetings",
+      headline: wishHeadline.trim() || 'Wishing You a Joyous & Stylish New Year 2027!',
+      subtext: wishSubtext.trim(),
+      ctaLabel: wishCta.trim() || 'Book Festive Fitting',
+    });
+    setWishSaved(true);
+    setTimeout(() => setWishSaved(false), 3000);
   };
 
   if (!isAdmin) {
@@ -471,7 +511,7 @@ export default function AdminPage() {
           <div className="flex flex-wrap gap-2.5">
             {[
               { id: 'enquiries', label: `Customer Lookup & Orders (${enquiries.length})` },
-              { id: 'catalog', label: 'Manage Services, Gallery & Reviews' },
+              { id: 'catalog', label: 'Manage Content & Occasion Wishes' },
             ].map((t) => (
               <button
                 key={t.id}
@@ -836,9 +876,96 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Tab 2: Manage Services, Gallery & Reviews */}
+        {/* Tab 2: Manage Services, Gallery, Occasion Wishes & Reviews */}
         {activeTab === 'catalog' && (
           <div className="grid lg:grid-cols-2 gap-8">
+            <form
+              onSubmit={handleSaveWish}
+              className="lg:col-span-2 couture-frame rounded-2xl bg-[#141418] border border-[#C89B3C]/45 p-7 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-editorial text-2xl font-semibold text-[#FFFDF9] flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#F1D58A]" />
+                    <span>Main Page Occasion Wishes Banner</span>
+                  </h2>
+                  <p className="text-xs text-[#C9C1B2] mt-0.5">
+                    Pick a festival preset (e.g. New Year 2027, Pongal, Diwali, Eid) or customize the greeting shown at the top of the Home page.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  {wishSaved && (
+                    <span className="text-xs font-semibold text-[#25D366]">
+                      Occasion Wish Published Live!
+                    </span>
+                  )}
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#F1D58A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wishEnabled}
+                      onChange={(e) => setWishEnabled(e.target.checked)}
+                      className="accent-[#D4AF37] w-4 h-4 rounded"
+                    />
+                    <span>Show on Main Page</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {OCCASION_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyWishPreset(preset)}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#C89B3C]/45 bg-[#09090C] hover:border-[#F1D58A] text-[#F1D58A] cursor-pointer transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={wishTag}
+                  onChange={(e) => setWishTag(e.target.value)}
+                  placeholder="Occasion Tag (e.g. Season's Greetings · 2027)"
+                  className="rounded-xl border border-[#C89B3C]/35 px-4 py-2.5 text-sm bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45"
+                />
+                <input
+                  type="text"
+                  required
+                  value={wishHeadline}
+                  onChange={(e) => setWishHeadline(e.target.value)}
+                  placeholder="Main Wishes Headline (e.g. Happy New Year 2027!)"
+                  className="sm:col-span-2 rounded-xl border border-[#C89B3C]/35 px-4 py-2.5 text-sm bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45"
+                />
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={wishSubtext}
+                  onChange={(e) => setWishSubtext(e.target.value)}
+                  placeholder="Supporting festive message..."
+                  className="sm:col-span-2 rounded-xl border border-[#C89B3C]/35 px-4 py-2.5 text-sm bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45"
+                />
+                <input
+                  type="text"
+                  value={wishCta}
+                  onChange={(e) => setWishCta(e.target.value)}
+                  placeholder="Button Label"
+                  className="rounded-xl border border-[#C89B3C]/35 px-4 py-2.5 text-sm bg-[#09090C] text-[#FFFDF9] placeholder:text-[#C9C1B2]/45"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="bg-gradient-to-r from-[#C89B3C] to-[#F1D58A] text-[#070709] px-6 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold cursor-pointer"
+              >
+                Save &amp; Publish Occasion Wish
+              </button>
+            </form>
             <form
               onSubmit={handleAddService}
               className="couture-frame rounded-2xl bg-[#141418] border border-[#C89B3C]/30 p-7 space-y-4"

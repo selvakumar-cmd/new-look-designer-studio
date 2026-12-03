@@ -27,14 +27,48 @@ const MARQUEE_ITEMS = [
 ];
 
 export default function HomePage({ onOpenBooking }) {
-  const { reviews } = useStudio();
+  const { reviews, occasionWish } = useStudio();
   const featuredReviews = reviews.slice(0, 3);
 
   return (
     <div>
       {/* Jet Charcoal Black-Label Couture Hero */}
-      <section className="relative overflow-hidden bg-noir-royal text-[#F3EBD9] pt-12 pb-16 sm:pt-16 sm:pb-24 border-b border-[#C89B3C]/35">
+      <section className="relative overflow-hidden bg-noir-royal text-[#F3EBD9] pt-8 pb-16 sm:pt-12 sm:pb-24 border-b border-[#C89B3C]/35">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {occasionWish?.enabled && (
+            <div
+              id="occasion-wishes-banner"
+              className="mb-8 sm:mb-10 rounded-2xl bg-gradient-to-r from-[#181510] via-[#211C13] to-[#181510] border border-[#C89B3C]/70 px-5 py-4 sm:px-7 sm:py-5 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-up"
+            >
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#C89B3C] via-[#F1D58A] to-[#8A6118] text-[#070709] flex items-center justify-center shrink-0 shadow-md">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-crest text-[9.5px] uppercase tracking-[0.22em] text-[#F1D58A] font-bold">
+                    {occasionWish.tag}
+                  </p>
+                  <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#FFFDF9] leading-snug">
+                    {occasionWish.headline}
+                  </h2>
+                  {occasionWish.subtext && (
+                    <p className="text-xs sm:text-sm text-[#D6CFC2]/90 mt-0.5 leading-relaxed">
+                      {occasionWish.subtext}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenBooking(occasionWish.headline)}
+                className="shrink-0 self-start md:self-center inline-flex items-center gap-2 bg-gradient-to-r from-[#C89B3C] via-[#F1D58A] to-[#C89B3C] hover:brightness-105 text-[#070709] px-5 py-2.5 rounded-full text-[11px] uppercase tracking-[0.14em] font-bold shadow-md transition-all cursor-pointer"
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                <span>{occasionWish.ctaLabel || 'Book Festive Fitting'}</span>
+              </button>
+            </div>
+          )}
+
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
             <div className="lg:col-span-7 space-y-7 animate-fade-up">
               <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#141418] border border-[#C89B3C]/50 text-[#F1D58A] font-crest text-[10px] font-semibold tracking-[0.22em] uppercase">

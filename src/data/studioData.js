@@ -610,3 +610,55 @@ export const VACANCIES = [
     skills: ['Fresher Welcome (Hands-On Training)', 'Ironing, Hemming & Finishing', 'Studio Support'],
   },
 ];
+
+export const INITIAL_OCCASION_WISH = {
+  enabled: true,
+  tag: "Season's Greetings · 2027",
+  headline: 'Wishing You a Joyous & Stylish New Year 2027!',
+  subtext:
+    'Celebrate 2027 in bespoke bridal, Aari & custom-tailored elegance crafted by New Look Designer Studio.',
+  ctaLabel: 'Book 2027 Fitting',
+};
+
+export const OCCASION_PRESETS = [
+  {
+    label: 'New Year 2027',
+    tag: "Season's Greetings · 2027",
+    headline: 'Wishing You a Joyous & Stylish New Year 2027!',
+    subtext:
+      'Celebrate 2027 in bespoke bridal, Aari & custom-tailored elegance crafted by New Look Designer Studio.',
+    ctaLabel: 'Book 2027 Fitting',
+  },
+  {
+    label: 'Pongal Wishes',
+    tag: 'Thai Pongal Wishes',
+    headline: 'Happy Pongal & Harvest Blessings from Our Atelier!',
+    subtext:
+      'Step into festive silk sarees, custom pattu blouses & family twinning outfits handcrafted for Pongal.',
+    ctaLabel: 'Book Festive Fitting',
+  },
+  {
+    label: 'Diwali Wishes',
+    tag: 'Festival of Lights',
+    headline: 'Wishing You a Sparkling & Graceful Happy Diwali!',
+    subtext:
+      'Shine in bespoke zardozi blouses, designer lehengas & royal bandhgalas tailored for your celebration.',
+    ctaLabel: 'Book Diwali Fitting',
+  },
+  {
+    label: 'Eid Mubarak',
+    tag: 'Festive Couture',
+    headline: 'Eid Mubarak from New Look Designer Studio!',
+    subtext:
+      'Wishing you peace, joy & timeless bespoke elegance across custom sherwanis, anarkalis & bridal silhouettes.',
+    ctaLabel: 'Book Festive Fitting',
+  },
+  {
+    label: 'Wedding Season',
+    tag: 'Muhurtham Specials',
+    headline: 'Wedding Season Bookings Open for Brides & Grooms!',
+    subtext:
+      'Reserve early slots for bridal Muhurtham blouses, reception gowns & groom bandhgalas with 18-point custom fit.',
+    ctaLabel: 'Book Bridal Slot',
+  },
+];

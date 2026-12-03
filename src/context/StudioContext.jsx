@@ -4,6 +4,7 @@ import {
   INITIAL_LOOKBOOK,
   INITIAL_REVIEWS,
   INITIAL_ENQUIRIES,
+  INITIAL_OCCASION_WISH,
 } from '../data/studioData';
 import { ARCHIVE_PHOTOS } from '../data/archivePhotos';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -17,6 +18,7 @@ const STORAGE_KEYS = {
   enquiries: 'nlds_enquiries_v1',
   customPhotos: 'nlds_custom_photos_v1',
   hiddenPhotoIds: 'nlds_hidden_photos_v1',
+  occasionWish: 'nlds_occasion_wish_v1',
   adminAuth: 'nlds_admin_auth_v1',
 };
 
@@ -85,6 +87,9 @@ export function StudioProvider({ children }) {
   const [hiddenPhotoIds, setHiddenPhotoIds] = useState(() =>
     loadFromStorage(STORAGE_KEYS.hiddenPhotoIds, [])
   );
+  const [occasionWish, setOccasionWish] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.occasionWish, INITIAL_OCCASION_WISH)
+  );
   const [isAdmin, setIsAdmin] = useState(() =>
     loadFromStorage(STORAGE_KEYS.adminAuth, false)
   );
@@ -137,6 +142,10 @@ export function StudioProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.hiddenPhotoIds, JSON.stringify(hiddenPhotoIds));
   }, [hiddenPhotoIds]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.occasionWish, JSON.stringify(occasionWish));
+  }, [occasionWish]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.adminAuth, JSON.stringify(isAdmin));
@@ -326,6 +335,10 @@ export function StudioProvider({ children }) {
     );
   };
 
+  const updateOccasionWish = (updates) => {
+    setOccasionWish((prev) => ({ ...prev, ...updates }));
+  };
+
   const resetDemoData = () => {
     setServices(INITIAL_SERVICES);
     setLookbook(INITIAL_LOOKBOOK);
@@ -335,6 +348,7 @@ export function StudioProvider({ children }) {
     }
     setCustomPhotos([]);
     setHiddenPhotoIds([]);
+    setOccasionWish(INITIAL_OCCASION_WISH);
   };
 
   const loginAdmin = (username, password) => {
@@ -376,6 +390,8 @@ export function StudioProvider({ children }) {
         updateReview,
         addArchivePhoto,
         hideArchivePhoto,
+        occasionWish,
+        updateOccasionWish,
         resetDemoData,
         loginAdmin,
         logoutAdmin,
