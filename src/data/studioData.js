@@ -571,3 +571,42 @@ export const FAQS = [
     a: 'Regular studio hours are Monday to Saturday, 10:00 AM – 8:00 PM. During peak wedding seasons, late-evening and Sunday appointments are accommodated with prior notice.',
   },
 ];
+
+export const VACANCIES = [
+  {
+    id: 'vac-master',
+    code: '01',
+    title: 'Master',
+    roleSubtitle: 'Pattern & Cutting Master',
+    experience: '10+ Years Experience',
+    requirement: 'Male Required',
+    type: 'Full-Time · Medavakkam, Chennai',
+    description:
+      'Lead 18-point custom paper pattern drafting, precision cutting for bridal blouses, lehengas, men’s suits & bandhgalas, and guide studio finishing standards.',
+    skills: ['Bridal & Men’s Cutting', '18+ Point Paper Pattern', 'Team & Quality Guidance'],
+  },
+  {
+    id: 'vac-tailor',
+    code: '02',
+    title: 'Tailor',
+    roleSubtitle: 'Expert Bespoke Tailor',
+    experience: '5+ Years Experience',
+    requirement: 'Male Required',
+    type: 'Full-Time · Medavakkam, Chennai',
+    description:
+      'Execute clean, museum-grade stitching for designer bridal blouses, salwars, lehengas, and tailored men’s ensembles with punctual delivery.',
+    skills: ['Bridal Blouse & Gown Stitching', 'Men’s Suits & Salwar Finish', 'Zero-Defect Alterations'],
+  },
+  {
+    id: 'vac-helper',
+    code: '03',
+    title: 'Helper',
+    roleSubtitle: 'Studio Apprentice / Helper',
+    experience: 'Fresher',
+    requirement: 'Male Required',
+    type: 'Full-Time · Medavakkam, Chennai',
+    description:
+      'Assist masters and senior tailors with fabric prep, overlocking, steam pressing, hemming, and learn bespoke atelier tailoring hands-on.',
+    skills: ['Fresher Welcome (Hands-On Training)', 'Ironing, Hemming & Finishing', 'Studio Support'],
+  },
+];

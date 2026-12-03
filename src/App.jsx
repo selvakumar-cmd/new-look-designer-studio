@@ -44,16 +44,23 @@ const ROUTE_META = {
 };
 
 function ScrollToTopAndMeta() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 60);
+      }
+    } else {
+      window.scrollTo(0, 0);
+    }
     const meta = ROUTE_META[pathname] || ROUTE_META['/'];
     document.title = meta.title;
     const robotsEl = document.querySelector('meta[name="robots"]');
     if (robotsEl) {
       robotsEl.setAttribute('content', meta.robots);
     }
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 

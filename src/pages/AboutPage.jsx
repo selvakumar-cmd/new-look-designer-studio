@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Scissors, Sparkles, ShieldCheck, Clock, ArrowRight, CalendarCheck, Instagram, Quote } from 'lucide-react';
 import { ATELIER_HOUSES, BESPOKE_PROCESS, STUDIO_INFO } from '../data/studioData';
 import CoutureDivider from '../components/CoutureDivider';
+import VacanciesSection from '../components/VacanciesSection';
 
 const PILLARS = [
   {
@@ -238,6 +239,8 @@ export default function AboutPage({ onOpenBooking }) {
           </div>
         </div>
       </section>
+
+      <VacanciesSection bgClass="bg-[#0A0A0D]" />
     </div>
   );
 }

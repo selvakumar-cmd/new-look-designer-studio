@@ -79,6 +79,11 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/contact#vacancies" className="hover:text-[#F1D58A] transition-colors">
+                    Studio Vacancies (Hiring)
+                  </Link>
+                </li>
+                <li>
                   <Link to="/admin" className="hover:text-[#F1D58A] transition-colors">
                     Admin Login
                   </Link>

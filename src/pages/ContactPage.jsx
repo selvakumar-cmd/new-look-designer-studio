@@ -15,6 +15,7 @@ import { STUDIO_INFO, FAQS, ALL_SERVICE_GROUPS, buildWhatsAppLink } from '../dat
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import CoutureDivider from '../components/CoutureDivider';
+import VacanciesSection from '../components/VacanciesSection';
 
 export default function ContactPage() {
   const { services, addEnquiry } = useStudio();
@@ -364,6 +365,8 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+
+      <VacanciesSection bgClass="bg-[#09090C]" />
     </div>
   );
 }
