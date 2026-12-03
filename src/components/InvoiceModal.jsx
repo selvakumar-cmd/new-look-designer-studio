@@ -589,10 +589,10 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
 
             {/* Dual QR Code Footer Band: Bank UPI Payment QR + Google Review QR */}
             <div className="mt-5 pt-4 border-t border-[#C89B3C]/50 grid sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3 flex items-center gap-3.5">
-                <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3.5 flex items-center gap-4">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
                   <img
-                    src="/images/upi-qr.jpg"
+                    src="/images/upi-qr-clean.png"
                     alt="Union Bank UPI QR Code - H Safi Ullah"
                     className="w-full h-full object-contain"
                   />
@@ -609,12 +609,12 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3 flex items-center gap-3.5">
-                <div className="w-34 sm:w-40 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3.5 flex items-center gap-4">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
                   <img
-                    src="/images/google-review-qr.jpg"
+                    src="/images/google-review-qr-clean.png"
                     alt="Rate New Look Designer Studio on Google QR Code"
-                    className="w-full h-auto object-contain"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="min-w-0 space-y-1 text-xs">

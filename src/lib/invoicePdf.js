@@ -126,7 +126,7 @@ function drawCornerFlourish(ctx, cx, cy, flipX, flipY, goldColor) {
 }
 
 function canvasToPdfBlob(canvas) {
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
   const base64 = dataUrl.split(',')[1];
   const binary = atob(base64);
   const imgBytes = new Uint8Array(binary.length);
@@ -233,8 +233,8 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   const itemsH = measuredRows.reduce((s, r) => s + r.h, 0);
   const [logoImg, upiQrImg, reviewQrImg] = await Promise.all([
     loadImage('/images/logo-n-gold.jpg'),
-    loadImage('/images/upi-qr.jpg'),
-    loadImage('/images/google-review-qr.jpg'),
+    loadImage('/images/upi-qr-clean.png'),
+    loadImage('/images/google-review-qr-clean.png'),
   ]);
 
   const advNum = Number(payload.advancePaid) || 0;
@@ -261,7 +261,7 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   const theadH = 56;
   const subtotalH = 56;
   const summarySignatureH = Math.max(leftColH, rightColH) + 24;
-  const qrBandH = 204;
+  const qrBandH = 212;
   const bottomFooterH = 58;
 
   const minH = 1754;
@@ -279,10 +279,15 @@ export async function downloadInvoicePdf(payload, studioInfo) {
     bottomFooterH;
   const H = Math.max(minH, neededH);
 
+  // Render at 2x DPI (2480 x 3508+) so zoomed PDF & QR codes stay razor sharp
+  const SCALE = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
   const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   // Crisp ivory-white background
   ctx.fillStyle = '#FFFDF9';
@@ -666,7 +671,7 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   const qrY = y + Math.max(leftColH, rightColH) + 22;
   const qrGap = 24;
   const qrCardW = Math.floor((contentW - qrGap) / 2);
-  const qrCardH = 180;
+  const qrCardH = 188;
 
   // Left QR Card: Scan & Pay via UPI
   ctx.fillStyle = '#FAF6EC';
@@ -677,9 +682,9 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.fill();
   ctx.stroke();
 
-  const upiFrameS = 148;
-  const upiFrameX = contentX + 16;
-  const upiFrameY = qrY + 16;
+  const upiFrameS = 160;
+  const upiFrameX = contentX + 14;
+  const upiFrameY = qrY + 14;
   ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = 'rgba(200,155,60,0.6)';
   ctx.lineWidth = 1.2;
@@ -689,7 +694,7 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.stroke();
 
   if (upiQrImg) {
-    const scale = Math.min((upiFrameS - 8) / upiQrImg.width, (upiFrameS - 8) / upiQrImg.height);
+    const scale = Math.min((upiFrameS - 6) / upiQrImg.width, (upiFrameS - 6) / upiQrImg.height);
     const dw = upiQrImg.width * scale;
     const dh = upiQrImg.height * scale;
     ctx.drawImage(
@@ -707,13 +712,13 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.font = `700 17px ${FONT}`;
   ctx.fillText('SCAN & PAY VIA UPI', upiTxtX, qrY + 46);
   ctx.font = `700 19px ${FONT}`;
-  ctx.fillText('H Safi Ullah', upiTxtX, qrY + 80);
+  ctx.fillText('H Safi Ullah', upiTxtX, qrY + 82);
   ctx.fillStyle = SLATE;
   ctx.font = `600 16px ${FONT}`;
-  ctx.fillText('Union Bank of India', upiTxtX, qrY + 108);
+  ctx.fillText('Union Bank of India', upiTxtX, qrY + 112);
   ctx.fillStyle = NAVY;
   ctx.font = `700 16.5px ${FONT}`;
-  ctx.fillText('hsafiullah84@uboi', upiTxtX, qrY + 138);
+  ctx.fillText('hsafiullah84@uboi', upiTxtX, qrY + 142);
 
   // Right QR Card: Rate Us on Google
   const revCardX = contentX + qrCardW + qrGap;
@@ -725,42 +730,41 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.fill();
   ctx.stroke();
 
-  const revFrameW = 248;
-  const revFrameH = 148;
-  const revFrameX = revCardX + 16;
-  const revFrameY = qrY + 16;
+  const revFrameS = 160;
+  const revFrameX = revCardX + 14;
+  const revFrameY = qrY + 14;
   ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = 'rgba(200,155,60,0.6)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect(revFrameX, revFrameY, revFrameW, revFrameH, 8);
+  ctx.roundRect(revFrameX, revFrameY, revFrameS, revFrameS, 8);
   ctx.fill();
   ctx.stroke();
 
   if (reviewQrImg) {
-    const scale = Math.min((revFrameW - 8) / reviewQrImg.width, (revFrameH - 8) / reviewQrImg.height);
+    const scale = Math.min((revFrameS - 6) / reviewQrImg.width, (revFrameS - 6) / reviewQrImg.height);
     const dw = reviewQrImg.width * scale;
     const dh = reviewQrImg.height * scale;
     ctx.drawImage(
       reviewQrImg,
-      revFrameX + (revFrameW - dw) / 2,
-      revFrameY + (revFrameH - dh) / 2,
+      revFrameX + (revFrameS - dw) / 2,
+      revFrameY + (revFrameS - dh) / 2,
       dw,
       dh
     );
   }
 
-  const revTxtX = revFrameX + revFrameW + 18;
+  const revTxtX = revFrameX + revFrameS + 18;
   ctx.textAlign = 'left';
   ctx.fillStyle = NAVY;
   ctx.font = `700 17px ${FONT}`;
   ctx.fillText('RATE US ON GOOGLE', revTxtX, qrY + 50);
   ctx.font = `600 17px ${FONT}`;
-  ctx.fillText('Loved your custom fit?', revTxtX, qrY + 84);
+  ctx.fillText('Loved your custom fit?', revTxtX, qrY + 86);
   ctx.fillStyle = SLATE;
   ctx.font = `500 15.5px ${FONT}`;
-  ctx.fillText('Scan the QR code to share', revTxtX, qrY + 114);
-  ctx.fillText('your 5★ Google review!', revTxtX, qrY + 138);
+  ctx.fillText('Scan the QR code to share', revTxtX, qrY + 118);
+  ctx.fillText('your 5★ Google review!', revTxtX, qrY + 142);
 
   // Subtle bottom terms & studio bar
   ctx.textAlign = 'center';
