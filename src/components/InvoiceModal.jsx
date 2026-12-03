@@ -12,6 +12,7 @@ import {
   Mail,
   Phone,
   Instagram,
+  Landmark,
 } from 'lucide-react';
 import { STUDIO_INFO, buildCustomerWhatsAppLink } from '../data/studioData';
 import { downloadInvoicePdf, numberToIndianWords } from '../lib/invoicePdf';
@@ -297,12 +298,12 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                       <span>97911 35987</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-[#C89B3C]" />
-                      <span className="break-all">{STUDIO_INFO.email}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
                       <Instagram className="w-3.5 h-3.5 text-[#C89B3C]" />
                       <span>{STUDIO_INFO.instagramHandle}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-[#C89B3C]" />
+                      <span className="break-all">{STUDIO_INFO.email}</span>
                     </span>
                   </div>
                   <p className="flex items-start gap-1.5 text-[11px] sm:text-xs text-[#4A5568] leading-snug">
@@ -481,17 +482,61 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
               </div>
             </div>
 
-            {/* Bottom Summary + Amount in Words + Gold-Bordered Signature Box */}
-            <div className="pt-5 grid sm:grid-cols-12 gap-6 items-end">
-              <div className="sm:col-span-5 text-[11px] sm:text-xs text-[#4A5568] space-y-1 order-2 sm:order-1">
-                <p>Goods once sold cannot be taken or exchanged.</p>
-                <p className="font-bold text-[#0B1548]">E.&amp;O.E.</p>
-                <p className="pt-2 text-[10.5px] text-[#4A5568]/80">
-                  New Look Designer Studio · Est. 1993 · Customized Designer
-                </p>
+            {/* Bottom Summary + Bank Details + Alteration Policy + Signature Box */}
+            <div className="pt-5 grid lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-6 space-y-3.5 order-2 lg:order-1">
+                {/* Bank Account & UPI Details */}
+                <div className="rounded-xl border border-[#C89B3C]/60 bg-[#FAF6EC]/70 p-3.5 sm:p-4 text-[11px] sm:text-xs space-y-1.5">
+                  <p className="inline-flex items-center gap-1.5 font-crest text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B1548] pb-1 border-b border-[#C89B3C]/40 w-full">
+                    <Landmark className="w-3.5 h-3.5 text-[#C89B3C]" />
+                    <span>Bank &amp; UPI Payment Details</span>
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[#0B1548] pt-0.5">
+                    <p>
+                      <span className="text-[#4A5568]">Account Name:</span>{' '}
+                      <strong className="font-bold">H Safi Ullah</strong>
+                    </p>
+                    <p>
+                      <span className="text-[#4A5568]">Bank:</span>{' '}
+                      <strong className="font-bold">Union Bank of India</strong>
+                    </p>
+                    <p>
+                      <span className="text-[#4A5568]">A/C No:</span>{' '}
+                      <strong className="font-bold">11981 00110 05542</strong>
+                    </p>
+                    <p>
+                      <span className="text-[#4A5568]">IFSC:</span>{' '}
+                      <strong className="font-bold">UBIN0811980</strong>
+                    </p>
+                    <p className="sm:col-span-2">
+                      <span className="text-[#4A5568]">Branch:</span>{' '}
+                      <span className="font-semibold">Medavakkam Perumbakkam Main Road</span>
+                    </p>
+                    <p className="sm:col-span-2">
+                      <span className="text-[#4A5568]">UPI ID:</span>{' '}
+                      <strong className="font-bold">hsafiullah84@uboi</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Alteration Policy */}
+                <div className="rounded-xl border border-[#C89B3C]/40 bg-[#FFFDF9] p-3.5 text-[10.5px] sm:text-[11px] text-[#4A5568] space-y-1.5 leading-snug">
+                  <p className="font-crest text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#0B1548]">
+                    Alteration Policy
+                  </p>
+                  <p>
+                    <strong className="text-[#0B1548]">7-Day Window:</strong> Customers must inform us of any required alterations within 7 days of delivery or pickup. Requests made after 7 days will be treated as a new alteration order and charged accordingly.
+                  </p>
+                  <p>
+                    <strong className="text-[#0B1548]">Scope of Alterations:</strong> Minor fit adjustments requested within 7 days are complimentary; design changes or added materials will incur extra charges.
+                  </p>
+                  <p>
+                    <strong className="text-[#0B1548]">Pickup &amp; Delivery:</strong> Customers may bring the dress directly to our studio, or request doorstep pickup and delivery at an additional courier charge.
+                  </p>
+                </div>
               </div>
 
-              <div className="sm:col-span-7 space-y-4 order-1 sm:order-2">
+              <div className="lg:col-span-6 space-y-4 order-1 lg:order-2">
                 <div className="space-y-2 text-xs sm:text-sm">
                   <div className="flex items-center justify-between font-bold text-[#0B1548] pb-2 border-b-2 border-[#C89B3C]">
                     <span className="text-sm sm:text-base">Total Amount</span>
@@ -540,6 +585,55 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                   <p className="text-xs text-[#4A5568]">New Look Designer Studio</p>
                 </div>
               </div>
+            </div>
+
+            {/* Dual QR Code Footer Band: Bank UPI Payment QR + Google Review QR */}
+            <div className="mt-5 pt-4 border-t border-[#C89B3C]/50 grid sm:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3 flex items-center gap-3.5">
+                <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+                  <img
+                    src="/images/upi-qr.jpg"
+                    alt="Union Bank UPI QR Code - H Safi Ullah"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1 text-xs">
+                  <p className="font-crest text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B1548]">
+                    Scan &amp; Pay via UPI
+                  </p>
+                  <p className="font-bold text-[#0B1548] truncate">H Safi Ullah</p>
+                  <p className="text-[11px] text-[#4A5568] truncate">Union Bank of India</p>
+                  <p className="text-[11px] font-semibold text-[#0B1548] break-all">
+                    hsafiullah84@uboi
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3 flex items-center gap-3.5">
+                <div className="w-34 sm:w-40 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+                  <img
+                    src="/images/google-review-qr.jpg"
+                    alt="Rate New Look Designer Studio on Google QR Code"
+                    className="w-full h-auto object-contain"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1 text-xs">
+                  <p className="font-crest text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B1548]">
+                    Rate Us on Google
+                  </p>
+                  <p className="font-semibold text-[#0B1548] leading-snug">
+                    Loved your custom fit?
+                  </p>
+                  <p className="text-[11px] text-[#4A5568] leading-snug">
+                    Scan the QR code to share your 5★ Google review!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3.5 pt-2.5 border-t border-[#C89B3C]/25 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#4A5568]">
+              <span>Goods once sold cannot be taken or exchanged. · <strong className="text-[#0B1548]">E.&amp;O.E.</strong></span>
+              <span>New Look Designer Studio · Est. 1993 · Customized Designer</span>
             </div>
           </div>
 

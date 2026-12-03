@@ -231,19 +231,38 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   });
 
   const itemsH = measuredRows.reduce((s, r) => s + r.h, 0);
-  const logoImg = await loadImage('/images/logo-n-gold.jpg');
+  const [logoImg, upiQrImg, reviewQrImg] = await Promise.all([
+    loadImage('/images/logo-n-gold.jpg'),
+    loadImage('/images/upi-qr.jpg'),
+    loadImage('/images/google-review-qr.jpg'),
+  ]);
 
   const advNum = Number(payload.advancePaid) || 0;
   const grandTotal = items.reduce((s, r) => s + formatRowTotal(r).total, 0);
   const balanceDue = Math.max(0, grandTotal - advNum);
+
+  const policyColW = 540;
+  const policyTextW = policyColW - 32;
+  mCtx.font = `500 14.5px ${FONT}`;
+  const policyEntries = [
+    '7-Day Window: Customers must inform us of any required alterations within 7 days of delivery or pickup. Requests made after 7 days will be treated as a new alteration order and charged accordingly.',
+    'Scope of Alterations: Minor fit adjustments requested within 7 days are complimentary; design changes or added materials will incur extra charges.',
+    'Pickup & Delivery: Customers may bring the dress directly to our studio, or request doorstep pickup and delivery at an additional courier charge.',
+  ].map((txt) => wrapText(mCtx, txt, policyTextW));
+  const policyTotalLines = policyEntries.reduce((sum, arr) => sum + arr.length, 0);
+  const bankBoxH = 176;
+  const policyBoxH = 54 + policyTotalLines * 19 + (policyEntries.length - 1) * 7;
+  const leftColH = bankBoxH + 16 + policyBoxH;
+  const rightColH = advNum > 0 ? 414 : 376;
 
   const headerH = 242;
   const metaH = 112;
   const billToH = 132;
   const theadH = 56;
   const subtotalH = 56;
-  const summarySignatureH = 440;
-  const bottomFooterH = 54;
+  const summarySignatureH = Math.max(leftColH, rightColH) + 24;
+  const qrBandH = 204;
+  const bottomFooterH = 58;
 
   const minH = 1754;
   const neededH =
@@ -253,9 +272,10 @@ export async function downloadInvoicePdf(payload, studioInfo) {
     metaH +
     billToH +
     theadH +
-    Math.max(itemsH, 420) +
+    Math.max(itemsH, 220) +
     subtotalH +
     summarySignatureH +
+    qrBandH +
     bottomFooterH;
   const H = Math.max(minH, neededH);
 
@@ -311,7 +331,7 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.font = `700 42px ${SERIF}`;
   ctx.fillText('New Look Designer Studio', infoX, y + 36);
 
-  // Phone + Email line with gold dots/badges
+  // Contact Info Order: 1st Phone, 2nd Instagram ID, 3rd Email ID
   ctx.fillStyle = GOLD;
   ctx.beginPath();
   ctx.arc(infoX + 9, y + 86, 8, 0, Math.PI * 2);
@@ -327,27 +347,27 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.fillText('97911 35987', infoX + 26, y + 87);
 
   const phoneW = ctx.measureText('97911 35987').width;
-  const mailIconX = infoX + 26 + phoneW + 26;
+  const igIconX = infoX + 26 + phoneW + 28;
   ctx.fillStyle = GOLD;
   ctx.beginPath();
-  ctx.roundRect(mailIconX, y + 78, 18, 14, 3);
-  ctx.fill();
-  ctx.fillStyle = NAVY;
-  ctx.font = `600 20px ${FONT}`;
-  ctx.fillText(studioInfo?.email || 'looknew1993@gmail.com', mailIconX + 26, y + 87);
-
-  // Instagram ID row
-  ctx.fillStyle = GOLD;
-  ctx.beginPath();
-  ctx.roundRect(infoX, y + 114, 18, 18, 4);
+  ctx.roundRect(igIconX, y + 77, 18, 18, 4);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(infoX + 9, y + 123, 4.2, 0, Math.PI * 2);
+  ctx.arc(igIconX + 9, y + 86, 4.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = NAVY;
   ctx.font = `600 19px ${FONT}`;
-  ctx.fillText(studioInfo?.instagramHandle || '@newlookdesigner_1993', infoX + 26, y + 124);
+  ctx.fillText(studioInfo?.instagramHandle || '@newlookdesigner_1993', igIconX + 26, y + 87);
+
+  // 3rd: Email ID row
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.roundRect(infoX, y + 116, 18, 14, 3);
+  ctx.fill();
+  ctx.fillStyle = NAVY;
+  ctx.font = `600 19px ${FONT}`;
+  ctx.fillText(studioInfo?.email || 'looknew1993@gmail.com', infoX + 26, y + 124);
 
   // Address lines
   ctx.fillStyle = GOLD;
@@ -452,7 +472,7 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   // 5. Service Item Rows
   const bodyAreaH = Math.max(
     itemsH,
-    H - outerPad - bottomFooterH - summarySignatureH - subtotalH - y
+    H - outerPad - bottomFooterH - qrBandH - summarySignatureH - subtotalH - y
   );
   const bodyStartY = y;
 
@@ -502,10 +522,74 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.fillText(`₹${Math.floor(grandTotal).toLocaleString('en-IN')}`, contentX + contentW - 18, y + subtotalH / 2);
   y += subtotalH + 24;
 
-  // 7. Bottom Right Summary Totals + Amount in Words + Gold-Bordered Signature Box
-  const sumLeftX = contentX + Math.round(contentW * 0.48);
+  // 7. Lower 2-Column Section:
+  // Left Column: Bank Account Details + Alteration Policy
+  // Right Column: Totals + Words + Gold-Bordered Signature Box
+  const leftCardX = contentX;
+  const leftCardW = policyColW;
+  const sumLeftX = leftCardX + leftCardW + 32;
 
-  // Total Amount
+  // --- Left Card 1: Bank & UPI Payment Details ---
+  ctx.fillStyle = '#FAF6EC';
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(leftCardX, y, leftCardW, bankBoxH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 15px ${FONT}`;
+  ctx.fillText('BANK & UPI PAYMENT DETAILS', leftCardX + 16, y + 24);
+  ctx.fillStyle = 'rgba(200,155,60,0.45)';
+  ctx.fillRect(leftCardX + 16, y + 40, leftCardW - 32, 1.5);
+
+  const bankLines = [
+    ['Account Name:', 'H Safi Ullah'],
+    ['Bank Name:', 'Union Bank of India'],
+    ['Account No:', '11981 00110 05542   |   IFSC: UBIN0811980'],
+    ['Branch:', 'Medavakkam Perumbakkam Main Road'],
+    ['UPI ID:', 'hsafiullah84@uboi'],
+  ];
+  bankLines.forEach(([lbl, val], idx) => {
+    const rowY = y + 60 + idx * 24;
+    ctx.fillStyle = SLATE;
+    ctx.font = `600 15px ${FONT}`;
+    ctx.fillText(lbl, leftCardX + 16, rowY);
+    const lblW = ctx.measureText(lbl).width;
+    ctx.fillStyle = NAVY;
+    ctx.font = `700 15.5px ${FONT}`;
+    ctx.fillText(val, leftCardX + 24 + lblW, rowY);
+  });
+
+  // --- Left Card 2: Alteration Policy ---
+  const polY = y + bankBoxH + 16;
+  ctx.fillStyle = '#FFFDF9';
+  ctx.strokeStyle = 'rgba(200,155,60,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(leftCardX, polY, leftCardW, policyBoxH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 14.5px ${FONT}`;
+  ctx.fillText('ALTERATION POLICY', leftCardX + 16, polY + 22);
+
+  let polCurY = polY + 46;
+  policyEntries.forEach((lines) => {
+    lines.forEach((ln) => {
+      ctx.fillStyle = SLATE;
+      ctx.font = `500 14.5px ${FONT}`;
+      ctx.fillText(ln, leftCardX + 16, polCurY);
+      polCurY += 19;
+    });
+    polCurY += 7;
+  });
+
+  // --- Right Column: Totals + Words + Signature ---
   ctx.fillStyle = NAVY;
   ctx.font = `700 24px ${FONT}`;
   ctx.textAlign = 'left';
@@ -516,7 +600,6 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.fillStyle = GOLD;
   ctx.fillRect(sumLeftX, y + 46, rightEdge - sumLeftX, 2);
 
-  // Received Amount (Advance)
   ctx.fillStyle = SLATE;
   ctx.font = `500 21px ${FONT}`;
   ctx.textAlign = 'left';
@@ -526,18 +609,17 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.textAlign = 'right';
   ctx.fillText(`₹${advNum.toLocaleString('en-IN')}`, rightEdge, y + 74);
 
-  let wordsY = y + 124;
+  let wordsY = y + 118;
   if (advNum > 0) {
     ctx.fillStyle = NAVY;
     ctx.font = `700 21px ${FONT}`;
     ctx.textAlign = 'left';
-    ctx.fillText('Balance Due', sumLeftX, y + 112);
+    ctx.fillText('Balance Due', sumLeftX, y + 110);
     ctx.textAlign = 'right';
-    ctx.fillText(`₹${Math.floor(balanceDue).toLocaleString('en-IN')}`, rightEdge, y + 112);
-    wordsY = y + 162;
+    ctx.fillText(`₹${Math.floor(balanceDue).toLocaleString('en-IN')}`, rightEdge, y + 110);
+    wordsY = y + 154;
   }
 
-  // Total Amount (in words)
   ctx.textAlign = 'left';
   ctx.fillStyle = NAVY;
   ctx.font = `700 20px ${FONT}`;
@@ -545,14 +627,14 @@ export async function downloadInvoicePdf(payload, studioInfo) {
 
   const wordLines = wrapText(mCtx, numberToIndianWords(grandTotal), rightEdge - sumLeftX);
   ctx.fillStyle = SLATE;
-  ctx.font = `500 19px ${FONT}`;
+  ctx.font = `500 18.5px ${FONT}`;
   wordLines.slice(0, 2).forEach((wl, idx) => {
-    ctx.fillText(wl, sumLeftX, wordsY + 30 + idx * 26);
+    ctx.fillText(wl, sumLeftX, wordsY + 28 + idx * 24);
   });
 
-  // Gold-Bordered Signature Card Box (bottom-right)
-  const sigBoxY = wordsY + 78;
-  const sigBoxH = 172;
+  // Gold-Bordered Signature Card Box (right)
+  const sigBoxY = wordsY + 72;
+  const sigBoxH = 166;
   const sigBoxW = rightEdge - sumLeftX;
   ctx.fillStyle = '#FFFDF9';
   ctx.strokeStyle = GOLD;
@@ -566,35 +648,126 @@ export async function downloadInvoicePdf(payload, studioInfo) {
   ctx.textAlign = 'center';
   ctx.fillStyle = NAVY;
   ctx.font = `italic 700 32px ${SERIF}`;
-  ctx.fillText('Safiullah Hussain', sigCenterX, sigBoxY + 52);
+  ctx.fillText('Safiullah Hussain', sigCenterX, sigBoxY + 48);
 
   ctx.fillStyle = GOLD;
   ctx.font = `700 12px ${FONT}`;
-  ctx.fillText('F A S H I O N   D E S I G N E R', sigCenterX, sigBoxY + 80);
+  ctx.fillText('F A S H I O N   D E S I G N E R', sigCenterX, sigBoxY + 76);
 
   ctx.fillStyle = NAVY;
   ctx.font = `700 19px ${FONT}`;
-  ctx.fillText('Signature', sigCenterX, sigBoxY + 118);
+  ctx.fillText('Signature', sigCenterX, sigBoxY + 114);
 
   ctx.fillStyle = SLATE;
   ctx.font = `500 18px ${FONT}`;
-  ctx.fillText('New Look Designer Studio', sigCenterX, sigBoxY + 146);
+  ctx.fillText('New Look Designer Studio', sigCenterX, sigBoxY + 142);
 
-  // Left-side subtle terms beside signature
+  // 8. Dual QR Code Footer Band (UPI Payment QR + Google Review QR)
+  const qrY = y + Math.max(leftColH, rightColH) + 22;
+  const qrGap = 24;
+  const qrCardW = Math.floor((contentW - qrGap) / 2);
+  const qrCardH = 180;
+
+  // Left QR Card: Scan & Pay via UPI
+  ctx.fillStyle = '#FAF6EC';
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(contentX, qrY, qrCardW, qrCardH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const upiFrameS = 148;
+  const upiFrameX = contentX + 16;
+  const upiFrameY = qrY + 16;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = 'rgba(200,155,60,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(upiFrameX, upiFrameY, upiFrameS, upiFrameS, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  if (upiQrImg) {
+    const scale = Math.min((upiFrameS - 8) / upiQrImg.width, (upiFrameS - 8) / upiQrImg.height);
+    const dw = upiQrImg.width * scale;
+    const dh = upiQrImg.height * scale;
+    ctx.drawImage(
+      upiQrImg,
+      upiFrameX + (upiFrameS - dw) / 2,
+      upiFrameY + (upiFrameS - dh) / 2,
+      dw,
+      dh
+    );
+  }
+
+  const upiTxtX = upiFrameX + upiFrameS + 18;
   ctx.textAlign = 'left';
-  ctx.fillStyle = SLATE;
-  ctx.font = `500 17px ${FONT}`;
-  ctx.fillText('Goods once sold cannot be taken or exchanged.', contentX, sigBoxY + 114);
-  ctx.font = `700 17px ${FONT}`;
   ctx.fillStyle = NAVY;
-  ctx.fillText('E.&O.E.', contentX, sigBoxY + 142);
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText('SCAN & PAY VIA UPI', upiTxtX, qrY + 46);
+  ctx.font = `700 19px ${FONT}`;
+  ctx.fillText('H Safi Ullah', upiTxtX, qrY + 80);
+  ctx.fillStyle = SLATE;
+  ctx.font = `600 16px ${FONT}`;
+  ctx.fillText('Union Bank of India', upiTxtX, qrY + 108);
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 16.5px ${FONT}`;
+  ctx.fillText('hsafiullah84@uboi', upiTxtX, qrY + 138);
 
-  // Subtle bottom brand bar
+  // Right QR Card: Rate Us on Google
+  const revCardX = contentX + qrCardW + qrGap;
+  ctx.fillStyle = '#FAF6EC';
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(revCardX, qrY, qrCardW, qrCardH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const revFrameW = 248;
+  const revFrameH = 148;
+  const revFrameX = revCardX + 16;
+  const revFrameY = qrY + 16;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = 'rgba(200,155,60,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(revFrameX, revFrameY, revFrameW, revFrameH, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  if (reviewQrImg) {
+    const scale = Math.min((revFrameW - 8) / reviewQrImg.width, (revFrameH - 8) / reviewQrImg.height);
+    const dw = reviewQrImg.width * scale;
+    const dh = reviewQrImg.height * scale;
+    ctx.drawImage(
+      reviewQrImg,
+      revFrameX + (revFrameW - dw) / 2,
+      revFrameY + (revFrameH - dh) / 2,
+      dw,
+      dh
+    );
+  }
+
+  const revTxtX = revFrameX + revFrameW + 18;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = NAVY;
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText('RATE US ON GOOGLE', revTxtX, qrY + 50);
+  ctx.font = `600 17px ${FONT}`;
+  ctx.fillText('Loved your custom fit?', revTxtX, qrY + 84);
+  ctx.fillStyle = SLATE;
+  ctx.font = `500 15.5px ${FONT}`;
+  ctx.fillText('Scan the QR code to share', revTxtX, qrY + 114);
+  ctx.fillText('your 5★ Google review!', revTxtX, qrY + 138);
+
+  // Subtle bottom terms & studio bar
   ctx.textAlign = 'center';
   ctx.fillStyle = SLATE;
   ctx.font = `500 15px ${FONT}`;
   ctx.fillText(
-    'New Look Designer Studio  ·  Est. 1993  ·  Customized Bridal, Men’s & Kids’ Tailoring',
+    'Goods once sold cannot be taken or exchanged.  ·  E.&O.E.  ·  New Look Designer Studio · Est. 1993',
     W / 2,
     H - outerPad - 24
   );
