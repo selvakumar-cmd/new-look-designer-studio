@@ -108,6 +108,37 @@ export const ALL_SERVICE_GROUPS = [
   },
 ];
 
+export function inferGenderFromTopic(topic) {
+  const lower = String(topic || '').toLowerCase();
+  if (
+    lower.includes("men's") ||
+    lower.includes('bandhgala') ||
+    lower.includes('sherwani') ||
+    lower.includes('suit design')
+  ) {
+    return 'Male';
+  }
+  return 'Female';
+}
+
+export function getServiceGroupsForGender(gender, includeConsultations = true) {
+  const base = includeConsultations ? ALL_SERVICE_GROUPS : ALL_SERVICE_GROUPS.slice(1);
+  if (gender === 'Male') {
+    const mens = base.filter((g) => g.group.startsWith("Men's"));
+    const neutral = base.filter(
+      (g) => !g.group.startsWith("Men's") && !g.group.startsWith('Bridal & Women')
+    );
+    const womens = base.filter((g) => g.group.startsWith('Bridal & Women'));
+    return [...mens, ...neutral, ...womens];
+  }
+  const womens = base.filter((g) => g.group.startsWith('Bridal & Women'));
+  const consultations = base.filter((g) => g.group === 'Consultations');
+  const rest = base.filter(
+    (g) => !g.group.startsWith('Bridal & Women') && g.group !== 'Consultations'
+  );
+  return [...consultations, ...womens, ...rest];
+}
+
 export const INITIAL_SERVICES = [
   {
     id: 'custom-wedding-dresses',

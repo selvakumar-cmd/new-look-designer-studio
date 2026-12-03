@@ -3,14 +3,18 @@ import { X, Send, Phone, Sparkles, CheckCircle2 } from 'lucide-react';
 import {
   STUDIO_INFO,
   ALL_SERVICE_GROUPS,
+  inferGenderFromTopic,
+  getServiceGroupsForGender,
 } from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
+import GenderToggle from './GenderToggle';
 
 export default function BookingModal({ isOpen, initialTopic, onClose }) {
   const { addEnquiry, services } = useStudio();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState(() => inferGenderFromTopic(initialTopic));
   const [topic, setTopic] = useState(
     initialTopic || ALL_SERVICE_GROUPS[0].options[0]
   );
@@ -19,18 +23,35 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
   const [confirmed, setConfirmed] = useState(null);
   const [sending, setSending] = useState(false);
 
+  const orderedGroups = getServiceGroupsForGender(gender, true);
   const allGroupedNames = ALL_SERVICE_GROUPS.flatMap((g) => g.options);
   const extraDynamicServices = services
     .map((s) => s.title)
     .filter((t) => !allGroupedNames.includes(t));
 
   useEffect(() => {
+    setGender(inferGenderFromTopic(initialTopic));
     if (initialTopic) {
       setTopic(initialTopic);
     } else {
       setTopic(ALL_SERVICE_GROUPS[0].options[0]);
     }
   }, [initialTopic]);
+
+  const handleGenderChange = (nextGender) => {
+    setGender(nextGender);
+    if (nextGender === 'Male') {
+      if (
+        !topic ||
+        topic.toLowerCase().includes('bridal') ||
+        ALL_SERVICE_GROUPS[1].options.includes(topic)
+      ) {
+        setTopic("Men's Fashion & Suit Design");
+      }
+    } else if (ALL_SERVICE_GROUPS[2].options.includes(topic)) {
+      setTopic('Bridal Couture & Wedding Dresses');
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,12 +77,13 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
     const record = addEnquiry({
       name: name.trim(),
       phone: phone.trim(),
+      gender,
       service: resolvedService,
       eventDate: 'Flexible',
       notes: notes.trim() || 'Requested fitting consultation via Private Fitting form.',
     });
 
-    const autoGreetingText = `Hello ${record.name}, thank you for contacting New Look Designer Studio (Est. 1993), Medavakkam! ✨ We received your enquiry for "${record.service}". Our master designer will reach out shortly. Call ${STUDIO_INFO.phoneDisplay} anytime.`;
+    const autoGreetingText = `Hello ${record.name}, thank you for contacting New Look Designer Studio (Est. 1993), Medavakkam! ✨ We received your ${gender} fitting enquiry for "${record.service}". Our master designer will reach out shortly. Call ${STUDIO_INFO.phoneDisplay} anytime.`;
 
     const apiResult = await triggerAutoWhatsApp({
       to: record.phone,
@@ -169,6 +191,12 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
               </div>
             </div>
 
+            <GenderToggle
+              label="Select Customer"
+              value={gender}
+              onChange={handleGenderChange}
+            />
+
             <div>
               <label
                 htmlFor="booking-service-select"
@@ -196,7 +224,7 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
                     ))}
                   </optgroup>
                 )}
-                {ALL_SERVICE_GROUPS.map((grp) => (
+                {orderedGroups.map((grp) => (
                   <optgroup key={grp.group} label={grp.group}>
                     {grp.options.map((opt) => (
                       <option key={opt} value={opt}>

@@ -30,6 +30,7 @@ import {
 import OrderFormModal from '../components/OrderFormModal';
 import InvoiceModal from '../components/InvoiceModal';
 import ReviewerAvatar from '../components/ReviewerAvatar';
+import GenderToggle from '../components/GenderToggle';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import { useStudio } from '../context/StudioContext';
 import {
@@ -39,6 +40,7 @@ import {
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
   normalizeIndianPhone,
+  getServiceGroupsForGender,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -94,6 +96,7 @@ export default function AdminPage() {
   // Walk-in Customer Form
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
+  const [walkGender, setWalkGender] = useState('Female');
   const [walkService, setWalkService] = useState(services[0]?.title || 'Bridal Couture');
   const [walkDate, setWalkDate] = useState('');
   const [walkNotes, setWalkNotes] = useState('');
@@ -211,6 +214,7 @@ export default function AdminPage() {
     addEnquiry({
       name: walkName.trim(),
       phone: walkPhone.trim(),
+      gender: walkGender,
       service: walkService,
       eventDate: walkDate || 'Flexible',
       notes: walkNotes.trim() || 'Walk-in studio order logged by Admin.',
@@ -553,6 +557,18 @@ export default function AdminPage() {
                   <UserPlus className="w-5 h-5 text-[#F1D58A]" />
                   <span>Log New Walk-In / Phone Customer Order</span>
                 </h2>
+                <GenderToggle
+                  label="Customer Type"
+                  value={walkGender}
+                  onChange={(next) => {
+                    setWalkGender(next);
+                    if (next === 'Male' && ALL_SERVICE_GROUPS[1].options.includes(walkService)) {
+                      setWalkService("Men's Fashion & Suit Design");
+                    } else if (next === 'Female' && ALL_SERVICE_GROUPS[2].options.includes(walkService)) {
+                      setWalkService('Bridal Couture & Wedding Dresses');
+                    }
+                  }}
+                />
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <input
                     type="text"
@@ -575,7 +591,7 @@ export default function AdminPage() {
                     onChange={(e) => setWalkService(e.target.value)}
                     className="rounded-xl border border-[#C89B3C]/35 bg-[#09090C] px-4 py-2.5 text-sm text-[#FFFDF9]"
                   >
-                    {ALL_SERVICE_GROUPS.slice(1).map((grp) => (
+                    {getServiceGroupsForGender(walkGender, false).map((grp) => (
                       <optgroup key={grp.group} label={grp.group}>
                         {grp.options.map((opt) => (
                           <option key={opt} value={opt}>
@@ -727,6 +743,11 @@ export default function AdminPage() {
                           <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#FFFDF9]">
                             {enq.name}
                           </h3>
+                          {(enq.gender || enq.measurements?.gender) && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/45 font-crest text-[10px] uppercase tracking-wider font-bold text-[#F1D58A]">
+                              {enq.gender || enq.measurements?.gender}
+                            </span>
+                          )}
                           <span
                             className={`px-3 py-0.5 rounded-full border font-crest text-[10px] uppercase tracking-wider font-bold ${badgeClass}`}
                           >

@@ -38,6 +38,7 @@ function mapRowToEnquiry(row) {
     orderDate: row.order_date || '',
     name: row.name,
     phone: row.phone,
+    gender: row.measurements?.gender || '',
     service: row.service,
     eventDate: row.event_date || 'Flexible',
     notes: row.notes || '',
@@ -184,17 +185,23 @@ export function StudioProvider({ children }) {
     }, 100);
     const nextOrderNo = `NL-${maxOrderNum + 1}`;
     const todayIso = new Date().toISOString().slice(0, 10);
+    const genderVal = enquiry.gender || enquiry.measurements?.gender || '';
+    const mergedMeasurements = {
+      ...(enquiry.measurements || { top: {}, bottom: {} }),
+      ...(genderVal ? { gender: genderVal } : {}),
+    };
     const item = {
       id: newId,
       orderNo: enquiry.orderNo || nextOrderNo,
       orderDate: enquiry.orderDate || todayIso,
       status: 'New',
-      measurements: enquiry.measurements || { top: {}, bottom: {} },
       createdAt: new Date().toLocaleString('en-IN', {
         dateStyle: 'medium',
         timeStyle: 'short',
       }),
       ...enquiry,
+      gender: genderVal,
+      measurements: mergedMeasurements,
     };
 
     setEnquiries((prev) => [item, ...prev]);

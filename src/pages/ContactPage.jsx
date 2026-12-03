@@ -11,16 +11,24 @@ import {
   Mail,
   Instagram,
 } from 'lucide-react';
-import { STUDIO_INFO, FAQS, ALL_SERVICE_GROUPS, buildWhatsAppLink } from '../data/studioData';
+import {
+  STUDIO_INFO,
+  FAQS,
+  ALL_SERVICE_GROUPS,
+  buildWhatsAppLink,
+  getServiceGroupsForGender,
+} from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import CoutureDivider from '../components/CoutureDivider';
 import VacanciesSection from '../components/VacanciesSection';
+import GenderToggle from '../components/GenderToggle';
 
 export default function ContactPage() {
   const { services, addEnquiry } = useStudio();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState('Female');
   const [service, setService] = useState(services[0]?.title || 'Bridal Couture');
   const [customService, setCustomService] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -28,6 +36,17 @@ export default function ContactPage() {
   const [lastSubmitted, setLastSubmitted] = useState(null);
   const [sending, setSending] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
+
+  const orderedGroups = getServiceGroupsForGender(gender, false);
+
+  const handleGenderChange = (nextGender) => {
+    setGender(nextGender);
+    if (nextGender === 'Male' && ALL_SERVICE_GROUPS[1].options.includes(service)) {
+      setService("Men's Fashion & Suit Design");
+    } else if (nextGender === 'Female' && ALL_SERVICE_GROUPS[2].options.includes(service)) {
+      setService('Bridal Couture & Wedding Dresses');
+    }
+  };
 
   const resolvedService =
     service === 'Other Custom Requirement' && customService.trim()
@@ -41,6 +60,7 @@ export default function ContactPage() {
     const record = addEnquiry({
       name: name.trim(),
       phone: phone.trim(),
+      gender,
       service: resolvedService,
       eventDate: eventDate || 'Flexible',
       notes: notes.trim() || 'Studio appointment enquiry',
@@ -145,6 +165,12 @@ export default function ContactPage() {
                   </div>
                 </div>
 
+                <GenderToggle
+                  label="Select Customer"
+                  value={gender}
+                  onChange={handleGenderChange}
+                />
+
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-crest text-[10px] uppercase tracking-[0.16em] font-semibold text-[#C9C1B2] mb-1.5">
@@ -155,7 +181,7 @@ export default function ContactPage() {
                       onChange={(e) => setService(e.target.value)}
                       className="w-full rounded-xl border border-[#C89B3C]/35 bg-[#09090C] text-[#FFFDF9] px-4 py-3 text-sm focus:outline-none focus:border-[#F1D58A]"
                     >
-                      {ALL_SERVICE_GROUPS.slice(1).map((grp) => (
+                      {orderedGroups.map((grp) => (
                         <optgroup key={grp.group} label={grp.group}>
                           {grp.options.map((opt) => (
                             <option key={opt} value={opt}>
