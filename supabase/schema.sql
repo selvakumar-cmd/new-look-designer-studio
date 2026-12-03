@@ -17,6 +17,9 @@ create table if not exists public.enquiries (
 
 alter table public.enquiries enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.enquiries to anon, authenticated;
+
 -- Allow public website visitors to submit enquiries
 create policy "Allow public enquiry insert"
   on public.enquiries
