@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Quote, ExternalLink, Sparkles, Award } from 'lucide-react';
+import { Star, Quote, ExternalLink, Sparkles, Award, QrCode } from 'lucide-react';
 import { REVIEW_CATEGORIES, STUDIO_INFO } from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import CoutureDivider from '../components/CoutureDivider';
@@ -38,6 +38,13 @@ export default function ReviewsPage({ onOpenBooking }) {
               >
                 <span>View All {STUDIO_INFO.reviewCount} on Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="#google-review-qr"
+                className="inline-flex items-center gap-2 border border-[#C89B3C]/60 bg-[#141418] text-[#F1D58A] hover:bg-[#1E1E24] px-6 py-3.5 rounded-full text-xs uppercase tracking-[0.15em] font-semibold transition-colors"
+              >
+                <QrCode className="w-4 h-4" />
+                <span>Scan Review QR</span>
               </a>
               <button
                 type="button"
@@ -178,6 +185,61 @@ export default function ReviewsPage({ onOpenBooking }) {
                 </div>
               </article>
             ))}
+          </div>
+
+          {/* Scan & Rate Us on Google QR Showcase */}
+          <div
+            id="google-review-qr"
+            className="scroll-mt-24 couture-frame rounded-2xl bg-[#141418] border border-[#C89B3C]/55 p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center shadow-2xl"
+          >
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/40">
+                <GoogleGIcon className="w-4 h-4 shrink-0" />
+                <span className="font-crest text-[10px] uppercase tracking-[0.2em] text-[#F1D58A] font-semibold">
+                  Rate Us on Google
+                </span>
+              </div>
+
+              <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFDF9] leading-tight">
+                Loved Your Custom Fit?{' '}
+                <span className="text-gold-foil italic font-medium">Scan to Review Us</span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-[#D6CFC2]/90 leading-relaxed">
+                Point your phone camera at our official Google Review QR card to share photos and feedback about your bridal blouse, Aari work, or bespoke suit fitting—or tap below directly on mobile.
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href={STUDIO_INFO.googlePlaceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-[#C89B3C] via-[#F1D58A] to-[#C89B3C] text-[#070709] px-6 py-3 rounded-full text-xs uppercase tracking-[0.15em] font-bold shadow-lg transition-all"
+                >
+                  <GoogleGIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>Write a Google Review</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenBooking('Bridal / Bespoke Consultation')}
+                  className="inline-flex items-center gap-2 border border-[#C89B3C]/55 bg-[#09090C] text-[#F1D58A] hover:bg-[#1E1E24] px-5 py-3 rounded-full text-xs uppercase tracking-[0.15em] font-semibold transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Book Fitting</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <div className="w-full max-w-lg rounded-2xl p-2 bg-gradient-to-br from-[#C89B3C]/85 via-[#F1D58A]/70 to-[#8A6118]/85 shadow-2xl">
+                <img
+                  src="/images/google-review-qr.jpg"
+                  alt="Rate New Look Designer Studio on Google — Official Review QR Code"
+                  className="w-full h-auto rounded-xl bg-white object-contain block"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>
