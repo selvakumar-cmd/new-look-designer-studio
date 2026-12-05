@@ -4,15 +4,22 @@ import {
   STUDIO_INFO,
   ALL_SERVICE_GROUPS,
   inferGenderFromTopic,
+  getDefaultTitleForCategory,
+  formatNameWithTitle,
   getServiceGroupsForGender,
   resolveServiceForCategorySwitch,
 } from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import GenderToggle from './GenderToggle';
+import TitleToggle from './TitleToggle';
 
 export default function BookingModal({ isOpen, initialTopic, onClose }) {
   const { addEnquiry, services } = useStudio();
+  const [title, setTitle] = useState(() =>
+    getDefaultTitleForCategory(inferGenderFromTopic(initialTopic))
+  );
+  const [titleTouched, setTitleTouched] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState(() => inferGenderFromTopic(initialTopic));
@@ -31,7 +38,10 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
     .filter((t) => !allGroupedNames.includes(t));
 
   useEffect(() => {
-    setGender(inferGenderFromTopic(initialTopic));
+    const inferred = inferGenderFromTopic(initialTopic);
+    setGender(inferred);
+    setTitle(getDefaultTitleForCategory(inferred));
+    setTitleTouched(false);
     if (initialTopic) {
       setTopic(initialTopic);
     } else {
@@ -41,6 +51,9 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
 
   const handleGenderChange = (nextGender) => {
     setGender(nextGender);
+    if (!titleTouched) {
+      setTitle(getDefaultTitleForCategory(nextGender));
+    }
     setTopic((prev) => resolveServiceForCategorySwitch(prev, nextGender));
   };
 
@@ -66,7 +79,7 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
     setSending(true);
 
     const record = addEnquiry({
-      name: name.trim(),
+      name: formatNameWithTitle(title, name),
       phone: phone.trim(),
       gender,
       service: resolvedService,
@@ -88,6 +101,8 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
       autoSent: Boolean(apiResult?.ok),
     });
     setSending(false);
+    setTitle(getDefaultTitleForCategory(gender));
+    setTitleTouched(false);
     setName('');
     setPhone('');
     setCustomTopic('');
@@ -152,7 +167,14 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <TitleToggle
+              value={title}
+              onChange={(nextTitle) => {
+                setTitle(nextTitle);
+                setTitleTouched(true);
+              }}
+            />
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-crest text-[10px] uppercase tracking-[0.16em] font-semibold text-[#C9C1B2] mb-1.5">

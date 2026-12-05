@@ -141,6 +141,30 @@ export const ALL_SERVICE_GROUPS = [
   },
 ];
 
+export const CUSTOMER_TITLES = ['Mr.', 'Ms.', 'Mrs.'];
+
+export function getDefaultTitleForCategory(category) {
+  return normalizeWearCategory(category) === 'Male Wears' ? 'Mr.' : 'Ms.';
+}
+
+export function formatNameWithTitle(title, rawName) {
+  const cleaned = String(rawName || '').trim();
+  if (!cleaned) return '';
+  if (/^(mr\.?|ms\.?|mrs\.?|dr\.?)\s+/i.test(cleaned)) {
+    return cleaned;
+  }
+  return title ? `${title} ${cleaned}` : cleaned;
+}
+
+export function splitTitleAndName(fullName) {
+  const cleaned = String(fullName || '').trim();
+  const match = cleaned.match(/^(mr|ms|mrs)\.?\s+(.*)$/i);
+  if (!match) return { title: '', name: cleaned };
+  const rawTitle = match[1].toLowerCase();
+  const title = rawTitle === 'mr' ? 'Mr.' : rawTitle === 'mrs' ? 'Mrs.' : 'Ms.';
+  return { title, name: match[2].trim() };
+}
+
 export const WEAR_CATEGORY_DEFAULTS = {
   'Female Wears': 'Bridal Couture & Wedding Dresses',
   'Male Wears': "Men's Fashion & Suit Design",

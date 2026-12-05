@@ -16,6 +16,8 @@ import {
   FAQS,
   ALL_SERVICE_GROUPS,
   buildWhatsAppLink,
+  getDefaultTitleForCategory,
+  formatNameWithTitle,
   getServiceGroupsForGender,
   resolveServiceForCategorySwitch,
 } from '../data/studioData';
@@ -24,9 +26,12 @@ import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import CoutureDivider from '../components/CoutureDivider';
 import VacanciesSection from '../components/VacanciesSection';
 import GenderToggle from '../components/GenderToggle';
+import TitleToggle from '../components/TitleToggle';
 
 export default function ContactPage() {
   const { services, addEnquiry } = useStudio();
+  const [title, setTitle] = useState('Ms.');
+  const [titleTouched, setTitleTouched] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('Female Wears');
@@ -42,6 +47,9 @@ export default function ContactPage() {
 
   const handleGenderChange = (nextGender) => {
     setGender(nextGender);
+    if (!titleTouched) {
+      setTitle(getDefaultTitleForCategory(nextGender));
+    }
     setService((prev) => resolveServiceForCategorySwitch(prev, nextGender));
   };
 
@@ -55,7 +63,7 @@ export default function ContactPage() {
     if (!name.trim() || !phone.trim()) return;
     setSending(true);
     const record = addEnquiry({
-      name: name.trim(),
+      name: formatNameWithTitle(title, name),
       phone: phone.trim(),
       gender,
       service: resolvedService,
@@ -74,6 +82,8 @@ export default function ContactPage() {
 
     setLastSubmitted({ ...record, autoSent: Boolean(apiRes?.ok) });
     setSending(false);
+    setTitle(getDefaultTitleForCategory(gender));
+    setTitleTouched(false);
     setName('');
     setPhone('');
     setCustomService('');
@@ -133,6 +143,13 @@ export default function ContactPage() {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                <TitleToggle
+                  value={title}
+                  onChange={(nextTitle) => {
+                    setTitle(nextTitle);
+                    setTitleTouched(true);
+                  }}
+                />
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-crest text-[10px] uppercase tracking-[0.16em] font-semibold text-[#C9C1B2] mb-1.5">

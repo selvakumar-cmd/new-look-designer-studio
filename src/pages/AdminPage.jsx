@@ -31,6 +31,7 @@ import OrderFormModal from '../components/OrderFormModal';
 import InvoiceModal from '../components/InvoiceModal';
 import ReviewerAvatar from '../components/ReviewerAvatar';
 import GenderToggle from '../components/GenderToggle';
+import TitleToggle from '../components/TitleToggle';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import { useStudio } from '../context/StudioContext';
 import {
@@ -40,6 +41,9 @@ import {
   buildCustomerWhatsAppLink,
   buildWhatsAppBusinessIntentLink,
   normalizeIndianPhone,
+  getDefaultTitleForCategory,
+  formatNameWithTitle,
+  splitTitleAndName,
   getServiceGroupsForGender,
   normalizeWearCategory,
   resolveServiceForCategorySwitch,
@@ -99,6 +103,8 @@ export default function AdminPage() {
   const [invoiceEnquiryId, setInvoiceEnquiryId] = useState(null);
 
   // Walk-in Customer Form
+  const [walkTitle, setWalkTitle] = useState('Ms.');
+  const [walkTitleTouched, setWalkTitleTouched] = useState(false);
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
   const [walkGender, setWalkGender] = useState('Female Wears');
@@ -273,13 +279,15 @@ export default function AdminPage() {
     e.preventDefault();
     if (!walkName.trim() || !walkPhone.trim()) return;
     addEnquiry({
-      name: walkName.trim(),
+      name: formatNameWithTitle(walkTitle, walkName),
       phone: walkPhone.trim(),
       gender: walkGender,
       service: walkService,
       eventDate: walkDate || 'Flexible',
       notes: walkNotes.trim() || 'Walk-in studio order logged by Admin.',
     });
+    setWalkTitle(getDefaultTitleForCategory(walkGender));
+    setWalkTitleTouched(false);
     setWalkName('');
     setWalkPhone('');
     setWalkDate('');
@@ -628,14 +636,30 @@ export default function AdminPage() {
                   <UserPlus className="w-5 h-5 text-[#F1D58A]" />
                   <span>Log New Walk-In / Phone Customer Order</span>
                 </h2>
-                <GenderToggle
-                  label="Select Category"
-                  value={walkGender}
-                  onChange={(next) => {
-                    setWalkGender(next);
-                    setWalkService((prev) => resolveServiceForCategorySwitch(prev, next));
-                  }}
-                />
+                <div className="grid lg:grid-cols-12 gap-4 items-end">
+                  <div className="lg:col-span-4">
+                    <TitleToggle
+                      value={walkTitle}
+                      onChange={(nextTitle) => {
+                        setWalkTitle(nextTitle);
+                        setWalkTitleTouched(true);
+                      }}
+                    />
+                  </div>
+                  <div className="lg:col-span-8">
+                    <GenderToggle
+                      label="Select Category"
+                      value={walkGender}
+                      onChange={(next) => {
+                        setWalkGender(next);
+                        if (!walkTitleTouched) {
+                          setWalkTitle(getDefaultTitleForCategory(next));
+                        }
+                        setWalkService((prev) => resolveServiceForCategorySwitch(prev, next));
+                      }}
+                    />
+                  </div>
+                </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <input
                     type="text"
@@ -685,7 +709,12 @@ export default function AdminPage() {
                         key={cust.key}
                         type="button"
                         onClick={() => {
-                          setWalkName(cust.name);
+                          const parsed = splitTitleAndName(cust.name);
+                          if (parsed.title) {
+                            setWalkTitle(parsed.title);
+                            setWalkTitleTouched(true);
+                          }
+                          setWalkName(parsed.name || cust.name);
                           setWalkPhone(cust.phone);
                           if (cust.gender) setWalkGender(cust.gender);
                         }}
