@@ -5,7 +5,9 @@ import {
   BOTTOM_MEASUREMENT_FIELDS,
   ALL_SERVICE_GROUPS,
   buildCustomerWhatsAppLink,
+  buildWhatsAppBusinessIntentLink,
   isMobileOrWebView,
+  isAndroidDevice,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -115,10 +117,13 @@ export default function OrderFormModal({
       .join('\n');
 
     const waUrl = buildCustomerWhatsAppLink(payload.phone, msg);
+    const waBizUrl = isAndroidDevice()
+      ? buildWhatsAppBusinessIntentLink(payload.phone, msg)
+      : waUrl;
     navigator.clipboard?.writeText(msg);
-    setWaFallbackUrl(waUrl);
+    setWaFallbackUrl(waBizUrl);
     if (isMobileOrWebView()) {
-      setSavedNotice('Slip Copied! Paste in WhatsApp.');
+      setSavedNotice('Slip Copied! Open WhatsApp Business.');
       setTimeout(() => setSavedNotice(''), 3500);
     } else {
       window.open(waUrl, '_blank', 'noopener,noreferrer');

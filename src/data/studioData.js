@@ -54,10 +54,30 @@ export function normalizeIndianPhone(phone) {
   return digits;
 }
 
+export function isAndroidDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return /Android/i.test(navigator.userAgent || '');
+}
+
 export function buildCustomerWhatsAppLink(customerPhone, message) {
   const normalized = normalizeIndianPhone(customerPhone);
   const target = normalized || STUDIO_INFO.whatsappNumber;
   return `https://api.whatsapp.com/send?phone=${target}&text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Generates an Android Intent link targeting WhatsApp Business (`com.whatsapp.w4b`)
+ * with graceful fallback to standard `api.whatsapp.com` if Business app isn't installed.
+ */
+export function buildWhatsAppBusinessIntentLink(customerPhone, message) {
+  const normalized = normalizeIndianPhone(customerPhone);
+  const target = normalized || STUDIO_INFO.whatsappNumber;
+  const fallbackUrl = buildCustomerWhatsAppLink(customerPhone, message);
+  return `intent://send/?phone=${target}&text=${encodeURIComponent(
+    message
+  )}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(
+    fallbackUrl
+  )};end`;
 }
 
 export const SERVICE_CATEGORIES = [

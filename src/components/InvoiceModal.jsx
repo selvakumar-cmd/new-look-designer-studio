@@ -14,7 +14,13 @@ import {
   Instagram,
   Landmark,
 } from 'lucide-react';
-import { STUDIO_INFO, buildCustomerWhatsAppLink, isMobileOrWebView } from '../data/studioData';
+import {
+  STUDIO_INFO,
+  buildCustomerWhatsAppLink,
+  buildWhatsAppBusinessIntentLink,
+  isMobileOrWebView,
+  isAndroidDevice,
+} from '../data/studioData';
 import { downloadInvoicePdf, numberToIndianWords } from '../lib/invoicePdf';
 
 function addDaysIso(isoDate, days) {
@@ -230,10 +236,13 @@ export default function InvoiceModal({ enquiry, customers = [], onSave, onClose 
       .join('\n');
 
     const waUrl = buildCustomerWhatsAppLink(payload.customerPhone, msg);
+    const waBizUrl = isAndroidDevice()
+      ? buildWhatsAppBusinessIntentLink(payload.customerPhone, msg)
+      : waUrl;
     navigator.clipboard?.writeText(msg);
-    setWaFallbackUrl(waUrl);
+    setWaFallbackUrl(waBizUrl);
     if (isMobileOrWebView()) {
-      showSavedBanner('Bill Copied! Open WhatsApp to paste.');
+      showSavedBanner('Bill Copied! Open WhatsApp Business.');
     } else {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     }

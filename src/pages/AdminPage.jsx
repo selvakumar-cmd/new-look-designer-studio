@@ -39,9 +39,11 @@ import {
   OCCASION_PRESETS,
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
+  buildWhatsAppBusinessIntentLink,
   normalizeIndianPhone,
   getServiceGroupsForGender,
   isMobileOrWebView,
+  isAndroidDevice,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -234,6 +236,9 @@ export default function AdminPage() {
     }
     const msg = buildStageMessage(enq, stage);
     const waUrl = buildCustomerWhatsAppLink(enq.phone, msg);
+    const waBizUrl = isAndroidDevice()
+      ? buildWhatsAppBusinessIntentLink(enq.phone, msg)
+      : waUrl;
     const skipAutoOpen = isMobileOrWebView();
 
     navigator.clipboard?.writeText(msg);
@@ -253,6 +258,7 @@ export default function AdminPage() {
       stage: stage === 'ThankYou' ? 'Thank You Greeting' : stage,
       msg,
       waUrl,
+      waBizUrl,
       skipAutoOpen,
       autoSent: Boolean(apiRes?.ok),
     });
@@ -750,13 +756,21 @@ export default function AdminPage() {
                     )}
                   </button>
                   <a
-                    href={actionBanner.waUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    href={actionBanner.waBizUrl}
+                    target={isAndroidDevice() ? undefined : '_blank'}
+                    rel={isAndroidDevice() ? undefined : 'noreferrer'}
                     className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#C89B3C] to-[#F1D58A] text-[#070709] px-4 py-2 rounded-full text-xs font-bold"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Open WhatsApp</span>
+                    <span>Open WhatsApp Business</span>
+                  </a>
+                  <a
+                    href={actionBanner.waUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C9C1B2] hover:text-white px-2.5 py-1.5 rounded-full border border-[#C89B3C]/25"
+                  >
+                    <span>Regular WA</span>
                   </a>
                   <button
                     type="button"
