@@ -41,6 +41,7 @@ import {
   buildCustomerWhatsAppLink,
   normalizeIndianPhone,
   getServiceGroupsForGender,
+  isEmbeddedWebView,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -88,6 +89,7 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [copiedId, setCopiedId] = useState(null);
+  const [bannerCopied, setBannerCopied] = useState(false);
   const [actionBanner, setActionBanner] = useState(null);
   const [showWalkInForm, setShowWalkInForm] = useState(false);
   const [editingEnquiryId, setEditingEnquiryId] = useState(null);
@@ -186,6 +188,7 @@ export default function AdminPage() {
     }
     const msg = buildStageMessage(enq, stage);
     const waUrl = buildCustomerWhatsAppLink(enq.phone, msg);
+    const inWebView = isEmbeddedWebView();
 
     const apiRes = await triggerAutoWhatsApp({
       to: enq.phone,
@@ -194,16 +197,18 @@ export default function AdminPage() {
       message: msg,
     });
 
+    setBannerCopied(false);
     setActionBanner({
       customer: enq.name,
       phone: enq.phone,
       stage: stage === 'ThankYou' ? 'Thank You Greeting' : stage,
       msg,
       waUrl,
+      inWebView,
       autoSent: Boolean(apiRes?.ok),
     });
 
-    if (!apiRes?.ok) {
+    if (!apiRes?.ok && !inWebView) {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     }
   };
@@ -628,17 +633,41 @@ export default function AdminPage() {
 
             {/* Notification Toast Banner */}
             {actionBanner && (
-              <div className="rounded-2xl bg-[#18181F] border border-[#C89B3C]/65 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
-                <div className="space-y-1">
+              <div className="rounded-2xl bg-[#18181F] border border-[#C89B3C]/65 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+                <div className="space-y-1.5 min-w-0">
                   <p className="text-xs font-crest uppercase tracking-wider text-[#25D366] font-bold flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
                       WhatsApp {actionBanner.stage} Ready for {actionBanner.customer} ({actionBanner.phone})
                     </span>
                   </p>
                   <p className="text-xs text-[#DED6C6] italic">&ldquo;{actionBanner.msg}&rdquo;</p>
+                  <p className="text-[11px] text-[#F1D58A]/85">
+                    Tip: Using WhatsApp / In-App browser? Tap <strong>⋮ → Open in Chrome</strong> for direct WhatsApp launch, or tap <strong>Copy Message</strong>.
+                  </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(actionBanner.msg);
+                      setBannerCopied(true);
+                      setTimeout(() => setBannerCopied(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1.5 bg-[#09090C] border border-[#C89B3C]/50 hover:border-[#F1D58A] text-[#F1D58A] px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+                  >
+                    {bannerCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Message</span>
+                      </>
+                    )}
+                  </button>
                   <a
                     href={actionBanner.waUrl}
                     target="_blank"

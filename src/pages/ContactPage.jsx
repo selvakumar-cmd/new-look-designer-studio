@@ -283,7 +283,18 @@ export default function ContactPage() {
                       href={`tel:+91${STUDIO_INFO.phoneRaw}`}
                       className="font-semibold text-[#FFFDF9] hover:text-[#F1D58A] transition-colors"
                     >
-                      {STUDIO_INFO.phoneDisplay}
+                      {STUDIO_INFO.phoneDisplay} (Call)
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <MessageCircle className="w-5 h-5 text-[#25D366] shrink-0" />
+                    <a
+                      href={buildWhatsAppLink()}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-[#FFFDF9] hover:text-[#F1D58A] transition-colors"
+                    >
+                      {STUDIO_INFO.whatsappDisplay} (WhatsApp Business)
                     </a>
                   </div>
                   <div className="flex items-center gap-3">

@@ -114,6 +114,17 @@ export default function Footer() {
                   </a>
                 </p>
                 <p className="flex items-center gap-2.5">
+                  <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
+                  <a
+                    href={buildWhatsAppLink()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#F1D58A] transition-colors font-semibold text-[#FFF8EC]"
+                  >
+                    {STUDIO_INFO.whatsappDisplay} (WhatsApp Business)
+                  </a>
+                </p>
+                <p className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-[#C89B3C] shrink-0" />
                   <a
                     href={`mailto:${STUDIO_INFO.email}`}

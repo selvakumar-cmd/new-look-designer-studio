@@ -6,7 +6,8 @@ export const STUDIO_INFO = {
   established: 1993,
   phoneDisplay: '+91 97911 35987',
   phoneRaw: '9791135987',
-  whatsappNumber: '919791135987',
+  whatsappNumber: '917448551399',
+  whatsappDisplay: '+91 74485 51399',
   email: 'looknew1993@gmail.com',
   instagramHandle: '@newlookdesigner_1993',
   instagramUrl: 'https://www.instagram.com/newlookdesigner_1993/',
@@ -25,10 +26,15 @@ export const STUDIO_INFO = {
     'https://maps.google.com/maps?q=New%20Look%20Designer%20Studio%2C%208%2F352%2C%20MGR%20Road%2C%20Vijayanagaram%2C%20Medavakkam%2C%20Chennai%2C%20Tamil%20Nadu%2C%20600100&output=embed',
 };
 
+export function isEmbeddedWebView() {
+  if (typeof navigator === 'undefined') return false;
+  return /WhatsApp|FBAN|FBAV|Instagram|Line|; wv\)/i.test(navigator.userAgent || '');
+}
+
 export function buildWhatsAppLink(message, targetPhone = STUDIO_INFO.whatsappNumber) {
   const defaultMsg =
     'Hello New Look Designer Studio, I would like to book a bespoke design consultation.';
-  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(
+  return `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(
     message || defaultMsg
   )}`;
 }
@@ -44,7 +50,7 @@ export function normalizeIndianPhone(phone) {
 export function buildCustomerWhatsAppLink(customerPhone, message) {
   const normalized = normalizeIndianPhone(customerPhone);
   const target = normalized || STUDIO_INFO.whatsappNumber;
-  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
+  return `https://api.whatsapp.com/send?phone=${target}&text=${encodeURIComponent(message)}`;
 }
 
 export const SERVICE_CATEGORIES = [
