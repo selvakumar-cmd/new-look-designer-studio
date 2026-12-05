@@ -31,6 +31,13 @@ export function isEmbeddedWebView() {
   return /WhatsApp|FBAN|FBAV|Instagram|Line|; wv\)/i.test(navigator.userAgent || '');
 }
 
+export function isMobileOrWebView() {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile|WhatsApp|FBAN|FBAV|Instagram|Line|; wv\)/i.test(
+    navigator.userAgent || ''
+  );
+}
+
 export function buildWhatsAppLink(message, targetPhone = STUDIO_INFO.whatsappNumber) {
   const defaultMsg =
     'Hello New Look Designer Studio, I would like to book a bespoke design consultation.';

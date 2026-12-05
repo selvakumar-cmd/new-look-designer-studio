@@ -5,6 +5,7 @@ import {
   BOTTOM_MEASUREMENT_FIELDS,
   ALL_SERVICE_GROUPS,
   buildCustomerWhatsAppLink,
+  isMobileOrWebView,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -25,7 +26,8 @@ export default function OrderFormModal({
   const [description, setDescription] = useState('');
   const [top, setTop] = useState({});
   const [bottom, setBottom] = useState({});
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
+  const [waFallbackUrl, setWaFallbackUrl] = useState('');
 
   useEffect(() => {
     if (!enquiry) return;
@@ -39,7 +41,8 @@ export default function OrderFormModal({
     setDescription(enquiry.notes || '');
     setTop(enquiry.measurements?.top || {});
     setBottom(enquiry.measurements?.bottom || {});
-    setSavedNotice(false);
+    setSavedNotice('');
+    setWaFallbackUrl('');
     // Reset form only when opening/switching customer so Save doesn't wipe savedNotice
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enquiry?.id]);
@@ -77,8 +80,8 @@ export default function OrderFormModal({
   const handleSave = (e) => {
     e.preventDefault();
     onSave(enquiry.id, buildPayload());
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
+    setSavedNotice('Saved!');
+    setTimeout(() => setSavedNotice(''), 3000);
   };
 
   const handlePrint = () => {
@@ -111,7 +114,15 @@ export default function OrderFormModal({
       .filter(Boolean)
       .join('\n');
 
-    window.open(buildCustomerWhatsAppLink(payload.phone, msg), '_blank', 'noopener,noreferrer');
+    const waUrl = buildCustomerWhatsAppLink(payload.phone, msg);
+    navigator.clipboard?.writeText(msg);
+    setWaFallbackUrl(waUrl);
+    if (isMobileOrWebView()) {
+      setSavedNotice('Slip Copied! Paste in WhatsApp.');
+      setTimeout(() => setSavedNotice(''), 3500);
+    } else {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -132,7 +143,7 @@ export default function OrderFormModal({
             {savedNotice && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#25D366]">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Saved!</span>
+                <span>{savedNotice}</span>
               </span>
             )}
           </div>
@@ -152,8 +163,19 @@ export default function OrderFormModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#48BB78]/45 text-[#9AE6B4] hover:bg-[#2A2A33] cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              <span>Send Slip on WhatsApp</span>
+              <span>Copy / WhatsApp Slip</span>
             </button>
+            {waFallbackUrl && (
+              <a
+                href={waFallbackUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-[#25D366] text-[#070709]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Open WhatsApp</span>
+              </a>
+            )}
             <button
               type="button"
               aria-label="Close order form"

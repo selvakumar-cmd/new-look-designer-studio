@@ -41,7 +41,7 @@ import {
   buildCustomerWhatsAppLink,
   normalizeIndianPhone,
   getServiceGroupsForGender,
-  isEmbeddedWebView,
+  isMobileOrWebView,
 } from '../data/studioData';
 
 const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
@@ -127,6 +127,52 @@ export default function AdminPage() {
   const [wishCta, setWishCta] = useState(occasionWish?.ctaLabel || 'Book Festive Fitting');
   const [wishSaved, setWishSaved] = useState(false);
 
+  const { customerDirectory, orderCountByKey } = useMemo(() => {
+    const map = new Map();
+    enquiries.forEach((enq) => {
+      const digits = String(enq.phone || '').replace(/\D/g, '').slice(-10);
+      const key = digits || String(enq.name || '').trim().toLowerCase();
+      if (!key) return;
+      const existing = map.get(key);
+      if (existing) {
+        existing.orderCount += 1;
+      } else {
+        map.set(key, {
+          key,
+          name: enq.name,
+          phone: enq.phone,
+          phoneDigits: digits,
+          gender: enq.gender || enq.measurements?.gender || 'Female',
+          orderCount: 1,
+        });
+      }
+    });
+    const list = Array.from(map.values());
+    const counts = new Map(list.map((c) => [c.key, c.orderCount]));
+    return { customerDirectory: list, orderCountByKey: counts };
+  }, [enquiries]);
+
+  const walkSuggestions = useMemo(() => {
+    const nq = walkName.trim().toLowerCase();
+    const pq = walkPhone.replace(/\D/g, '');
+    if (!nq && !pq) return [];
+    return customerDirectory
+      .filter(
+        (c) =>
+          (nq && c.name.toLowerCase().includes(nq)) ||
+          (pq && c.phoneDigits.includes(pq))
+      )
+      .slice(0, 4);
+  }, [customerDirectory, walkName, walkPhone]);
+
+  const nextOrderNo = useMemo(() => {
+    const maxOrderNum = enquiries.reduce((max, row) => {
+      const m = String(row.orderNo || '').match(/^NL-(\d+)$/i);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 100);
+    return `NL-${maxOrderNum + 1}`;
+  }, [enquiries]);
+
   const filteredEnquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const qDigits = q.replace(/\D/g, '');
@@ -188,7 +234,9 @@ export default function AdminPage() {
     }
     const msg = buildStageMessage(enq, stage);
     const waUrl = buildCustomerWhatsAppLink(enq.phone, msg);
-    const inWebView = isEmbeddedWebView();
+    const skipAutoOpen = isMobileOrWebView();
+
+    navigator.clipboard?.writeText(msg);
 
     const apiRes = await triggerAutoWhatsApp({
       to: enq.phone,
@@ -197,18 +245,19 @@ export default function AdminPage() {
       message: msg,
     });
 
-    setBannerCopied(false);
+    setBannerCopied(true);
+    setTimeout(() => setBannerCopied(false), 3000);
     setActionBanner({
       customer: enq.name,
       phone: enq.phone,
       stage: stage === 'ThankYou' ? 'Thank You Greeting' : stage,
       msg,
       waUrl,
-      inWebView,
+      skipAutoOpen,
       autoSent: Boolean(apiRes?.ok),
     });
 
-    if (!apiRes?.ok && !inWebView) {
+    if (!apiRes?.ok && !skipAutoOpen) {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     }
   };
@@ -538,14 +587,24 @@ export default function AdminPage() {
           </div>
 
           {activeTab === 'enquiries' && (
-            <button
-              type="button"
-              onClick={() => setShowWalkInForm((v) => !v)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#C89B3C]/55 text-[#F1D58A] hover:bg-[#282832] cursor-pointer"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>{showWalkInForm ? 'Hide Walk-In Form' : 'Add Walk-In Customer'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setInvoiceEnquiryId('__quick__')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-[#C89B3C] via-[#F1D58A] to-[#C89B3C] text-[#070709] hover:brightness-105 shadow-md cursor-pointer"
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>Quick Invoice</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowWalkInForm((v) => !v)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#C89B3C]/55 text-[#F1D58A] hover:bg-[#282832] cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>{showWalkInForm ? 'Hide Walk-In Form' : 'Add Walk-In Customer'}</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -613,6 +672,28 @@ export default function AdminPage() {
                     className="rounded-xl border border-[#C89B3C]/35 bg-[#09090C] px-4 py-2.5 text-sm text-[#FFFDF9]"
                   />
                 </div>
+                {walkSuggestions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="text-[11px] font-semibold text-[#F1D58A]">
+                      Repeat Customer Found (Tap to Auto-Fill):
+                    </span>
+                    {walkSuggestions.map((cust) => (
+                      <button
+                        key={cust.key}
+                        type="button"
+                        onClick={() => {
+                          setWalkName(cust.name);
+                          setWalkPhone(cust.phone);
+                          if (cust.gender) setWalkGender(cust.gender);
+                        }}
+                        className="px-3 py-1 rounded-full bg-[#1E1E24] border border-[#C89B3C]/50 hover:border-[#F1D58A] text-xs font-semibold text-[#FFFDF9] cursor-pointer"
+                      >
+                        {cust.name} · {cust.phone} ({cust.orderCount}{' '}
+                        {cust.orderCount === 1 ? 'Order' : 'Orders'})
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input
                     type="text"
@@ -642,8 +723,8 @@ export default function AdminPage() {
                     </span>
                   </p>
                   <p className="text-xs text-[#DED6C6] italic">&ldquo;{actionBanner.msg}&rdquo;</p>
-                  <p className="text-[11px] text-[#F1D58A]/85">
-                    Tip: Using WhatsApp / In-App browser? Tap <strong>⋮ → Open in Chrome</strong> for direct WhatsApp launch, or tap <strong>Copy Message</strong>.
+                  <p className="text-[11px] text-[#F1D58A]/90">
+                    Auto-copied! In WhatsApp/App WebView, open WhatsApp &amp; paste directly (or tap <strong>⋮ → Open in Chrome</strong> for 1-click launch).
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -712,6 +793,26 @@ export default function AdminPage() {
                 )}
               </div>
 
+              {customerDirectory.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-crest text-[9.5px] uppercase tracking-[0.14em] text-[#C9C1B2]">
+                    Customers:
+                  </span>
+                  {customerDirectory.slice(0, 8).map((cust) => (
+                    <button
+                      key={cust.key}
+                      type="button"
+                      onClick={() => setSearchQuery(cust.phone || cust.name)}
+                      className="px-3 py-1 rounded-full bg-[#09090C] border border-[#C89B3C]/35 hover:border-[#F1D58A] text-[11px] font-medium text-[#F3EBD9] cursor-pointer transition-colors"
+                    >
+                      <span className="font-semibold text-[#FFFDF9]">{cust.name}</span>{' '}
+                      <span className="text-[#C9C1B2]">· {cust.phone}</span>{' '}
+                      <span className="text-[#F1D58A] font-bold">({cust.orderCount})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-2">
                 {['All', ...STATUS_OPTIONS].map((stage) => (
                   <button
@@ -755,6 +856,10 @@ export default function AdminPage() {
                   String(v || '').trim()
                 ).length;
                 const totalMeasured = topCount + bottomCount;
+                const custKey =
+                  String(enq.phone || '').replace(/\D/g, '').slice(-10) ||
+                  String(enq.name || '').trim().toLowerCase();
+                const custOrderCount = orderCountByKey.get(custKey) || 1;
 
                 return (
                   <div
@@ -782,6 +887,14 @@ export default function AdminPage() {
                           >
                             {enq.status}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery(enq.phone || enq.name)}
+                            title="Show all orders for this customer"
+                            className="px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/35 hover:border-[#F1D58A] text-[10.5px] font-semibold text-[#F1D58A] cursor-pointer"
+                          >
+                            {custOrderCount} {custOrderCount === 1 ? 'Order' : 'Orders'}
+                          </button>
                           {totalMeasured > 0 && (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/30 text-[10.5px] text-[#DED6C6]">
                               <Ruler className="w-3 h-3 text-[#F1D58A]" />
@@ -1224,8 +1337,36 @@ export default function AdminPage() {
       />
 
       <InvoiceModal
-        enquiry={enquiries.find((e) => e.id === invoiceEnquiryId) || null}
-        onSave={(id, updates) => updateEnquiry(id, updates)}
+        enquiry={
+          invoiceEnquiryId === '__quick__'
+            ? {
+                id: '__quick__',
+                orderNo: nextOrderNo,
+                name: '',
+                phone: '',
+                service: 'Custom Tailoring',
+                eventDate: 'Flexible',
+                isQuickDraft: true,
+              }
+            : enquiries.find((e) => e.id === invoiceEnquiryId) || null
+        }
+        customers={customerDirectory}
+        onSave={(id, updates) => {
+          if (id === '__quick__' && updates.invoice) {
+            const created = addEnquiry({
+              name: updates.invoice.customerName || 'Walk-In Customer',
+              phone: updates.invoice.customerPhone || '',
+              service: updates.invoice.items?.[0]?.particulars || 'Custom Tailoring',
+              eventDate: updates.invoice.dueDate || 'Flexible',
+              notes: `Quick Invoice #${updates.invoice.billNo}`,
+              measurements: { top: {}, bottom: {}, invoice: updates.invoice },
+              invoice: updates.invoice,
+            });
+            setInvoiceEnquiryId(created.id);
+          } else {
+            updateEnquiry(id, updates);
+          }
+        }}
         onClose={() => setInvoiceEnquiryId(null)}
       />
     </section>

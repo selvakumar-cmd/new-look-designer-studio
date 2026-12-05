@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   X,
   Save,
@@ -14,7 +14,7 @@ import {
   Instagram,
   Landmark,
 } from 'lucide-react';
-import { STUDIO_INFO, buildCustomerWhatsAppLink } from '../data/studioData';
+import { STUDIO_INFO, buildCustomerWhatsAppLink, isMobileOrWebView } from '../data/studioData';
 import { downloadInvoicePdf, numberToIndianWords } from '../lib/invoicePdf';
 
 function addDaysIso(isoDate, days) {
@@ -41,7 +41,7 @@ function CornerFlourish({ className = '' }) {
   );
 }
 
-export default function InvoiceModal({ enquiry, onSave, onClose }) {
+export default function InvoiceModal({ enquiry, customers = [], onSave, onClose }) {
   const [billNo, setBillNo] = useState('');
   const [billDate, setBillDate] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -50,10 +50,34 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
   const [items, setItems] = useState([]);
   const [advancePaid, setAdvancePaid] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [waFallbackUrl, setWaFallbackUrl] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const prevEnquiryIdRef = useRef(null);
+
+  const matchingCustomers = useMemo(() => {
+    if (!enquiry?.isQuickDraft || !customers.length) return [];
+    const nq = customerName.trim().toLowerCase();
+    const pq = customerPhone.replace(/\D/g, '');
+    if (!nq && !pq) return customers.slice(0, 6);
+    return customers
+      .filter(
+        (c) =>
+          (nq && c.name.toLowerCase().includes(nq)) ||
+          (pq && c.phoneDigits.includes(pq))
+      )
+      .slice(0, 5);
+  }, [enquiry?.isQuickDraft, customers, customerName, customerPhone]);
 
   useEffect(() => {
-    if (!enquiry) return;
+    if (!enquiry) {
+      prevEnquiryIdRef.current = null;
+      return;
+    }
+    const prevId = prevEnquiryIdRef.current;
+    prevEnquiryIdRef.current = enquiry.id;
+    // Keep live inputs & notices intact when a Quick Invoice draft upgrades to its saved DB ID
+    if (prevId === '__quick__' && enquiry.id !== '__quick__') return;
+
     const saved = enquiry.invoice;
     const today = new Date().toISOString().slice(0, 10);
     const defaultDue =
@@ -80,6 +104,7 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
     );
     setAdvancePaid(saved?.advancePaid ?? '');
     setSavedNotice('');
+    setWaFallbackUrl('');
     // Reset form only when opening/switching customer so Save doesn't wipe savedNotice
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enquiry?.id]);
@@ -204,7 +229,14 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
       .filter((x) => x !== null)
       .join('\n');
 
-    window.open(buildCustomerWhatsAppLink(payload.customerPhone, msg), '_blank', 'noopener,noreferrer');
+    const waUrl = buildCustomerWhatsAppLink(payload.customerPhone, msg);
+    navigator.clipboard?.writeText(msg);
+    setWaFallbackUrl(waUrl);
+    if (isMobileOrWebView()) {
+      showSavedBanner('Bill Copied! Open WhatsApp to paste.');
+    } else {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -254,8 +286,19 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#48BB78]/45 text-[#9AE6B4] hover:bg-[#2A2A33] cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              <span>Send Bill on WhatsApp</span>
+              <span>Copy / WhatsApp Bill</span>
             </button>
+            {waFallbackUrl && (
+              <a
+                href={waFallbackUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-[#25D366] text-[#070709]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Open WhatsApp</span>
+              </a>
+            )}
             <button
               type="button"
               aria-label="Close invoice modal"
@@ -357,10 +400,30 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
             </div>
 
             {/* Bill To Block */}
-            <div className="py-4 space-y-1.5 text-xs sm:text-sm">
+            <div className="py-4 space-y-2 text-xs sm:text-sm">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A5568]">
                 Bill To
               </p>
+              {enquiry.isQuickDraft && matchingCustomers.length > 0 && (
+                <div className="no-print flex flex-wrap items-center gap-1.5 pb-1">
+                  <span className="text-[10.5px] font-semibold text-[#4A5568]">
+                    Quick Pick Existing:
+                  </span>
+                  {matchingCustomers.map((cust) => (
+                    <button
+                      key={cust.key}
+                      type="button"
+                      onClick={() => {
+                        setCustomerName(cust.name);
+                        setCustomerPhone(cust.phone);
+                      }}
+                      className="px-2.5 py-0.5 rounded-full bg-[#EEF1F8] hover:bg-[#D4AF37]/30 border border-[#C89B3C]/60 text-[11px] font-semibold text-[#0B1548] cursor-pointer"
+                    >
+                      {cust.name} ({cust.orderCount})
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-2 max-w-xl">
                 <input
                   type="text"
