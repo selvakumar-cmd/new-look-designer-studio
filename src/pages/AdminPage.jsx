@@ -35,13 +35,14 @@ import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import { useStudio } from '../context/StudioContext';
 import {
   SERVICE_CATEGORIES,
-  ALL_SERVICE_GROUPS,
   OCCASION_PRESETS,
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
   buildWhatsAppBusinessIntentLink,
   normalizeIndianPhone,
   getServiceGroupsForGender,
+  normalizeWearCategory,
+  resolveServiceForCategorySwitch,
   isMobileOrWebView,
   isAndroidDevice,
 } from '../data/studioData';
@@ -100,7 +101,7 @@ export default function AdminPage() {
   // Walk-in Customer Form
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
-  const [walkGender, setWalkGender] = useState('Female');
+  const [walkGender, setWalkGender] = useState('Female Wears');
   const [walkService, setWalkService] = useState(services[0]?.title || 'Bridal Couture');
   const [walkDate, setWalkDate] = useState('');
   const [walkNotes, setWalkNotes] = useState('');
@@ -144,7 +145,7 @@ export default function AdminPage() {
           name: enq.name,
           phone: enq.phone,
           phoneDigits: digits,
-          gender: enq.gender || enq.measurements?.gender || 'Female',
+          gender: normalizeWearCategory(enq.gender || enq.measurements?.gender),
           orderCount: 1,
         });
       }
@@ -628,15 +629,11 @@ export default function AdminPage() {
                   <span>Log New Walk-In / Phone Customer Order</span>
                 </h2>
                 <GenderToggle
-                  label="Customer Type"
+                  label="Select Category"
                   value={walkGender}
                   onChange={(next) => {
                     setWalkGender(next);
-                    if (next === 'Male' && ALL_SERVICE_GROUPS[1].options.includes(walkService)) {
-                      setWalkService("Men's Fashion & Suit Design");
-                    } else if (next === 'Female' && ALL_SERVICE_GROUPS[2].options.includes(walkService)) {
-                      setWalkService('Bridal Couture & Wedding Dresses');
-                    }
+                    setWalkService((prev) => resolveServiceForCategorySwitch(prev, next));
                   }}
                 />
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1364,7 +1361,6 @@ export default function AdminPage() {
               }
             : enquiries.find((e) => e.id === invoiceEnquiryId) || null
         }
-        customers={customerDirectory}
         onSave={(id, updates) => {
           if (id === '__quick__' && updates.invoice) {
             const created = addEnquiry({

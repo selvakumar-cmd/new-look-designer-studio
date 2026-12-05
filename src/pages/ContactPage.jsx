@@ -17,6 +17,7 @@ import {
   ALL_SERVICE_GROUPS,
   buildWhatsAppLink,
   getServiceGroupsForGender,
+  resolveServiceForCategorySwitch,
 } from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
@@ -28,7 +29,7 @@ export default function ContactPage() {
   const { services, addEnquiry } = useStudio();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [gender, setGender] = useState('Female');
+  const [gender, setGender] = useState('Female Wears');
   const [service, setService] = useState(services[0]?.title || 'Bridal Couture');
   const [customService, setCustomService] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -41,11 +42,7 @@ export default function ContactPage() {
 
   const handleGenderChange = (nextGender) => {
     setGender(nextGender);
-    if (nextGender === 'Male' && ALL_SERVICE_GROUPS[1].options.includes(service)) {
-      setService("Men's Fashion & Suit Design");
-    } else if (nextGender === 'Female' && ALL_SERVICE_GROUPS[2].options.includes(service)) {
-      setService('Bridal Couture & Wedding Dresses');
-    }
+    setService((prev) => resolveServiceForCategorySwitch(prev, nextGender));
   };
 
   const resolvedService =
@@ -166,7 +163,7 @@ export default function ContactPage() {
                 </div>
 
                 <GenderToggle
-                  label="Select Customer"
+                  label="Select Category"
                   value={gender}
                   onChange={handleGenderChange}
                 />

@@ -141,35 +141,79 @@ export const ALL_SERVICE_GROUPS = [
   },
 ];
 
+export const WEAR_CATEGORY_DEFAULTS = {
+  'Female Wears': 'Bridal Couture & Wedding Dresses',
+  'Male Wears': "Men's Fashion & Suit Design",
+  'Kids Wears': "Kids' Couture & Family Matching Sets",
+  "Pet's Wears": "Pet's Wear & Festive Pet Couture",
+};
+
+export function normalizeWearCategory(category) {
+  if (category === 'Male' || category === 'Male Wears') return 'Male Wears';
+  if (category === 'Kids' || category === 'Kids Wears') return 'Kids Wears';
+  if (category === "Pet's" || category === 'Pets' || category === "Pet's Wears") return "Pet's Wears";
+  return 'Female Wears';
+}
+
 export function inferGenderFromTopic(topic) {
   const lower = String(topic || '').toLowerCase();
+  if (lower.includes('pet')) {
+    return "Pet's Wears";
+  }
+  if (
+    lower.includes('kid') ||
+    lower.includes('children') ||
+    lower.includes('pattu pavadai') ||
+    lower.includes('family matching')
+  ) {
+    return 'Kids Wears';
+  }
   if (
     lower.includes("men's") ||
     lower.includes('bandhgala') ||
     lower.includes('sherwani') ||
     lower.includes('suit design')
   ) {
-    return 'Male';
+    return 'Male Wears';
   }
-  return 'Female';
+  return 'Female Wears';
+}
+
+export function getDefaultServiceForCategory(category) {
+  const normalized = normalizeWearCategory(category);
+  return WEAR_CATEGORY_DEFAULTS[normalized] || WEAR_CATEGORY_DEFAULTS['Female Wears'];
+}
+
+export function resolveServiceForCategorySwitch(currentService, nextCategory) {
+  const normalized = normalizeWearCategory(nextCategory);
+  if (!currentService || inferGenderFromTopic(currentService) !== normalized) {
+    return getDefaultServiceForCategory(normalized);
+  }
+  return currentService;
 }
 
 export function getServiceGroupsForGender(gender, includeConsultations = true) {
   const base = includeConsultations ? ALL_SERVICE_GROUPS : ALL_SERVICE_GROUPS.slice(1);
-  if (gender === 'Male') {
-    const mens = base.filter((g) => g.group.startsWith("Men's"));
-    const neutral = base.filter(
-      (g) => !g.group.startsWith("Men's") && !g.group.startsWith('Bridal & Women')
-    );
-    const womens = base.filter((g) => g.group.startsWith('Bridal & Women'));
-    return [...mens, ...neutral, ...womens];
-  }
+  const normalized = normalizeWearCategory(gender);
   const womens = base.filter((g) => g.group.startsWith('Bridal & Women'));
-  const consultations = base.filter((g) => g.group === 'Consultations');
+  const mens = base.filter((g) => g.group.startsWith("Men's"));
+  const kidsAndPets = base.filter((g) => g.group.startsWith("Kids', Family"));
   const rest = base.filter(
-    (g) => !g.group.startsWith('Bridal & Women') && g.group !== 'Consultations'
+    (g) =>
+      !g.group.startsWith('Bridal & Women') &&
+      !g.group.startsWith("Men's") &&
+      !g.group.startsWith("Kids', Family")
   );
-  return [...consultations, ...womens, ...rest];
+
+  if (normalized === 'Male Wears') {
+    return [...mens, ...rest, ...womens, ...kidsAndPets];
+  }
+  if (normalized === 'Kids Wears' || normalized === "Pet's Wears") {
+    return [...kidsAndPets, ...womens, ...mens, ...rest];
+  }
+  const consultations = rest.filter((g) => g.group === 'Consultations');
+  const otherRest = rest.filter((g) => g.group !== 'Consultations');
+  return [...consultations, ...womens, ...mens, ...kidsAndPets, ...otherRest];
 }
 
 export const INITIAL_SERVICES = [

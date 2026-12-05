@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Save,
@@ -47,7 +47,7 @@ function CornerFlourish({ className = '' }) {
   );
 }
 
-export default function InvoiceModal({ enquiry, customers = [], onSave, onClose }) {
+export default function InvoiceModal({ enquiry, onSave, onClose }) {
   const [billNo, setBillNo] = useState('');
   const [billDate, setBillDate] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -59,20 +59,6 @@ export default function InvoiceModal({ enquiry, customers = [], onSave, onClose 
   const [waFallbackUrl, setWaFallbackUrl] = useState('');
   const [downloading, setDownloading] = useState(false);
   const prevEnquiryIdRef = useRef(null);
-
-  const matchingCustomers = useMemo(() => {
-    if (!enquiry?.isQuickDraft || !customers.length) return [];
-    const nq = customerName.trim().toLowerCase();
-    const pq = customerPhone.replace(/\D/g, '');
-    if (!nq && !pq) return customers.slice(0, 6);
-    return customers
-      .filter(
-        (c) =>
-          (nq && c.name.toLowerCase().includes(nq)) ||
-          (pq && c.phoneDigits.includes(pq))
-      )
-      .slice(0, 5);
-  }, [enquiry?.isQuickDraft, customers, customerName, customerPhone]);
 
   useEffect(() => {
     if (!enquiry) {
@@ -413,26 +399,6 @@ export default function InvoiceModal({ enquiry, customers = [], onSave, onClose 
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A5568]">
                 Bill To
               </p>
-              {enquiry.isQuickDraft && matchingCustomers.length > 0 && (
-                <div className="no-print flex flex-wrap items-center gap-1.5 pb-1">
-                  <span className="text-[10.5px] font-semibold text-[#4A5568]">
-                    Quick Pick Existing:
-                  </span>
-                  {matchingCustomers.map((cust) => (
-                    <button
-                      key={cust.key}
-                      type="button"
-                      onClick={() => {
-                        setCustomerName(cust.name);
-                        setCustomerPhone(cust.phone);
-                      }}
-                      className="px-2.5 py-0.5 rounded-full bg-[#EEF1F8] hover:bg-[#D4AF37]/30 border border-[#C89B3C]/60 text-[11px] font-semibold text-[#0B1548] cursor-pointer"
-                    >
-                      {cust.name} ({cust.orderCount})
-                    </button>
-                  ))}
-                </div>
-              )}
               <div className="grid sm:grid-cols-2 gap-2 max-w-xl">
                 <input
                   type="text"

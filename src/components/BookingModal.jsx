@@ -5,6 +5,7 @@ import {
   ALL_SERVICE_GROUPS,
   inferGenderFromTopic,
   getServiceGroupsForGender,
+  resolveServiceForCategorySwitch,
 } from '../data/studioData';
 import { useStudio } from '../context/StudioContext';
 import { triggerAutoWhatsApp } from '../lib/whatsappApi';
@@ -40,17 +41,7 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
 
   const handleGenderChange = (nextGender) => {
     setGender(nextGender);
-    if (nextGender === 'Male') {
-      if (
-        !topic ||
-        topic.toLowerCase().includes('bridal') ||
-        ALL_SERVICE_GROUPS[1].options.includes(topic)
-      ) {
-        setTopic("Men's Fashion & Suit Design");
-      }
-    } else if (ALL_SERVICE_GROUPS[2].options.includes(topic)) {
-      setTopic('Bridal Couture & Wedding Dresses');
-    }
+    setTopic((prev) => resolveServiceForCategorySwitch(prev, nextGender));
   };
 
   useEffect(() => {
@@ -192,7 +183,7 @@ export default function BookingModal({ isOpen, initialTopic, onClose }) {
             </div>
 
             <GenderToggle
-              label="Select Customer"
+              label="Select Category"
               value={gender}
               onChange={handleGenderChange}
             />
