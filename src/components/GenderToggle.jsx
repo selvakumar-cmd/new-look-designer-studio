@@ -1,7 +1,6 @@
 import React from 'react';
 import { User } from 'lucide-react';
-
-const WEAR_OPTIONS = ['Female Wears', 'Male Wears', 'Kids Wears', "Pet's Wears"];
+import { WEAR_CATEGORIES } from '../data/studioData';
 
 /**
  * Clean 4-option Wear Category selector pill bar used across booking and walk-in forms.
@@ -13,7 +12,7 @@ export default function GenderToggle({ value, onChange, label = 'Select Category
         {label}
       </label>
       <div className="grid grid-cols-2 gap-2.5">
-        {WEAR_OPTIONS.map((option) => {
+        {WEAR_CATEGORIES.map((option) => {
           const active = value === option;
           return (
             <button

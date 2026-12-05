@@ -34,7 +34,7 @@ export default function ContactPage() {
   const [titleTouched, setTitleTouched] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [gender, setGender] = useState('Female Wears');
+  const [gender, setGender] = useState("Women's Wear");
   const [service, setService] = useState(services[0]?.title || 'Bridal Couture');
   const [customService, setCustomService] = useState('');
   const [eventDate, setEventDate] = useState('');

@@ -107,7 +107,7 @@ export default function AdminPage() {
   const [walkTitleTouched, setWalkTitleTouched] = useState(false);
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
-  const [walkGender, setWalkGender] = useState('Female Wears');
+  const [walkGender, setWalkGender] = useState("Women's Wear");
   const [walkService, setWalkService] = useState(services[0]?.title || 'Bridal Couture');
   const [walkDate, setWalkDate] = useState('');
   const [walkNotes, setWalkNotes] = useState('');
