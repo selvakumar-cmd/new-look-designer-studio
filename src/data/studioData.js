@@ -143,7 +143,7 @@ export const ALL_SERVICE_GROUPS = [
 
 export const CUSTOMER_TITLES = ['Mr.', 'Ms.', 'Mrs.'];
 
-export const WEAR_CATEGORIES = ["Women's Wear", "Men's Wear", 'Kids Wears', "Pet's Wears"];
+export const WEAR_CATEGORIES = ["Women's Wear", "Men's Wear", "Kid's Wear", "Pet's Wear"];
 
 export function getDefaultTitleForCategory(category) {
   return normalizeWearCategory(category) === "Men's Wear" ? 'Mr.' : 'Ms.';
@@ -170,16 +170,21 @@ export function splitTitleAndName(fullName) {
 export const WEAR_CATEGORY_DEFAULTS = {
   "Women's Wear": 'Bridal Couture & Wedding Dresses',
   "Men's Wear": "Men's Fashion & Suit Design",
-  'Kids Wears': "Kids' Couture & Family Matching Sets",
-  "Pet's Wears": "Pet's Wear & Festive Pet Couture",
+  "Kid's Wear": "Kids' Couture & Family Matching Sets",
+  "Pet's Wear": "Pet's Wear & Festive Pet Couture",
 };
 
 export function normalizeWearCategory(category) {
   if (category === 'Male' || category === 'Male Wears' || category === "Men's Wear") {
     return "Men's Wear";
   }
-  if (category === 'Kids' || category === 'Kids Wears' || category === 'Kids Wear') {
-    return 'Kids Wears';
+  if (
+    category === 'Kids' ||
+    category === 'Kids Wears' ||
+    category === 'Kids Wear' ||
+    category === "Kid's Wear"
+  ) {
+    return "Kid's Wear";
   }
   if (
     category === "Pet's" ||
@@ -187,7 +192,7 @@ export function normalizeWearCategory(category) {
     category === "Pet's Wears" ||
     category === "Pet's Wear"
   ) {
-    return "Pet's Wears";
+    return "Pet's Wear";
   }
   return "Women's Wear";
 }
@@ -195,7 +200,7 @@ export function normalizeWearCategory(category) {
 export function inferGenderFromTopic(topic) {
   const lower = String(topic || '').toLowerCase();
   if (lower.includes('pet')) {
-    return "Pet's Wears";
+    return "Pet's Wear";
   }
   if (
     lower.includes('kid') ||
@@ -203,7 +208,7 @@ export function inferGenderFromTopic(topic) {
     lower.includes('pattu pavadai') ||
     lower.includes('family matching')
   ) {
-    return 'Kids Wears';
+    return "Kid's Wear";
   }
   if (
     lower.includes("men's") ||
@@ -245,7 +250,7 @@ export function getServiceGroupsForGender(gender, includeConsultations = true) {
   if (normalized === "Men's Wear") {
     return [...mens, ...rest, ...womens, ...kidsAndPets];
   }
-  if (normalized === 'Kids Wears' || normalized === "Pet's Wears") {
+  if (normalized === "Kid's Wear" || normalized === "Pet's Wear") {
     return [...kidsAndPets, ...womens, ...mens, ...rest];
   }
   const consultations = rest.filter((g) => g.group === 'Consultations');
