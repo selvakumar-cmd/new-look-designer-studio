@@ -240,7 +240,23 @@ export default function AdminPage() {
       case 'Completed':
         return `Hello ${enq.name}, your bespoke "${enq.service}" from New Look Designer Studio is complete and ready for pickup! 👑 Thank you for choosing us.`;
       case 'Thank You':
-        return `Thank You for Choosing New Look Designer Studio! ✨ Dear ${enq.name}, thank you for trusting us with your "${enq.service}". We look forward to crafting for you again! Call ${STUDIO_INFO.phoneDisplay} anytime.`;
+        return [
+          'Thank You for Choosing New Look Designer Studio! ✨',
+          'Dear Valued Customer,',
+          '',
+          'Thank you so much for trusting New Look Designer Studio with your fashion and styling needs! It was an absolute pleasure helping you look and feel your best. We hope you love your new outfit as much as we loved creating/styling it for you.',
+          '',
+          'As a boutique dedicated to craftsmanship and quality, your feedback means the world to us and helps our small business grow. If you have a quick moment, we would love to hear about your experience:',
+          '',
+          '👉 Leave us a review on Google:',
+          'https://g.page/r/Ce2sFKY2lECHEBM/review',
+          '',
+          'Thank you again for your support. We look forward to welcoming you back to the studio soon for your next special occasion or wardrobe update!',
+          '',
+          'Warm regards,',
+          '',
+          'The Team at New Look Designer Studio',
+        ].join('\n');
       default:
         return `Hello ${enq.name}, following up on your "${enq.service}" order at New Look Designer Studio.`;
     }
