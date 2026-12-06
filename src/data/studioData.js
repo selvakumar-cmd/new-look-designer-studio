@@ -267,7 +267,7 @@ export const INITIAL_SERVICES = [
     turnaround: '2 – 4 Weeks',
     description:
       'Handcrafted bridal ensembles, Muhurtham saree blouses, and reception gowns tailored with precision boning, rich linings, and museum-grade finishing.',
-    highlights: ['Kanjeevaram Bridal Blouses', 'Reception Gowns', 'Trial Fitting Included'],
+    highlights: ['Kanjeevaram Bridal Blouses', 'Reception Gowns'],
     featured: true,
   },
   {
