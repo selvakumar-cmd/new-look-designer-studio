@@ -11,6 +11,7 @@ import GalleryPage from './pages/GalleryPage';
 import ReviewsPage from './pages/ReviewsPage';
 import ContactPage from './pages/ContactPage';
 import AdminPage from './pages/AdminPage';
+import InvoiceViewPage from './pages/InvoiceViewPage';
 
 const ROUTE_META = {
   '/': {
@@ -54,7 +55,12 @@ function ScrollToTopAndMeta() {
     } else {
       window.scrollTo(0, 0);
     }
-    const meta = ROUTE_META[pathname] || ROUTE_META['/'];
+    const meta = pathname.startsWith('/invoice/')
+      ? {
+          title: 'Cash Bill / PDF Invoice | New Look Designer Studio',
+          robots: 'noindex, nofollow',
+        }
+      : ROUTE_META[pathname] || ROUTE_META['/'];
     document.title = meta.title;
     const robotsEl = document.querySelector('meta[name="robots"]');
     if (robotsEl) {
@@ -88,6 +94,7 @@ export default function App() {
               <Route path="/reviews" element={<ReviewsPage onOpenBooking={handleOpenBooking} />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/invoice/:id" element={<InvoiceViewPage />} />
               <Route path="*" element={<HomePage onOpenBooking={handleOpenBooking} />} />
             </Routes>
           </main>

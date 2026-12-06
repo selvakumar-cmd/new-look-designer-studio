@@ -1402,9 +1402,10 @@ export default function AdminPage() {
               invoice: updates.invoice,
             });
             setInvoiceEnquiryId(created.id);
-          } else {
-            updateEnquiry(id, updates);
+            return created.id;
           }
+          updateEnquiry(id, updates);
+          return id;
         }}
         onClose={() => setInvoiceEnquiryId(null)}
       />

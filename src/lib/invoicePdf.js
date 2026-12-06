@@ -199,7 +199,132 @@ function canvasToPdfBlob(canvas) {
   return new Blob(parts, { type: 'application/pdf' });
 }
 
-export async function downloadInvoicePdf(payload, studioInfo) {
+export const STUDIO_BANK_DETAILS = {
+  accountName: 'H Safi Ullah',
+  bankName: 'Union Bank of India',
+  accountNumber: '11981 00110 05542',
+  ifsc: 'UBIN0811980',
+  branch: 'Medavakkam Perumbakkam Main Road',
+  upiId: 'hsafiullah84@uboi',
+};
+
+export const ALTERATION_POLICY_CLAUSES = [
+  {
+    title: '7-Day Window',
+    body: 'Customers must inform us of any required alterations within 7 days of delivery or pickup. Requests made after 7 days will be treated as a new alteration order and charged accordingly.',
+  },
+  {
+    title: 'Scope of Alterations',
+    body: 'Minor fit adjustments requested within 7 days are complimentary; design changes or added materials will incur extra charges.',
+  },
+  {
+    title: 'Pickup & Delivery',
+    body: 'Customers may bring the dress directly to our studio, or request doorstep pickup and delivery at an additional courier charge.',
+  },
+];
+
+export function encodeInvoiceShareParam(payload) {
+  try {
+    const minimal = {
+      billNo: payload.billNo || '',
+      billDate: payload.billDate || '',
+      dueDate: payload.dueDate || '',
+      customerName: payload.customerName || '',
+      customerPhone: payload.customerPhone || '',
+      advancePaid: Number(payload.advancePaid) || 0,
+      items: (payload.items || []).map((r) => ({
+        particulars: r.particulars || '',
+        qty: Number(r.qty) || 1,
+        rate: Number(r.rate) || 0,
+      })),
+    };
+    const json = JSON.stringify(minimal);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach((b) => {
+      bin += String.fromCharCode(b);
+    });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeInvoiceShareParam(param) {
+  try {
+    if (!param) return null;
+    const norm = param.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      ...parsed,
+      items: (parsed.items || []).map((r, i) => ({
+        id: `shared-${i}`,
+        particulars: r.particulars || 'Custom Tailoring',
+        qty: Number(r.qty) || 1,
+        rate: Number(r.rate) || 0,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildWhatsAppInvoiceMessage({ payload, invoiceUrl, studioInfo }) {
+  const items = payload.items || [];
+  const grandTotal = items.reduce((sum, r) => sum + formatRowTotal(r).total, 0);
+  const grandRs = Math.floor(grandTotal);
+  const advNum = Number(payload.advancePaid) || 0;
+  const balanceDue = Math.max(0, grandTotal - advNum);
+
+  const lines = items
+    .filter((r) => String(r.particulars || '').trim())
+    .map(
+      (r, i) =>
+        `${i + 1}. ${r.particulars} (${r.qty} × ₹${r.rate}) = ₹${formatRowTotal(r).total.toLocaleString('en-IN')}`
+    )
+    .join('\n');
+
+  return [
+    `*New Look Designer Studio — Cash Bill / Invoice*`,
+    `Invoice No: #${payload.billNo} | Date: ${payload.billDate}`,
+    payload.dueDate ? `Due Date: ${payload.dueDate}` : null,
+    `Customer: ${payload.customerName} (${payload.customerPhone})`,
+    ``,
+    lines,
+    ``,
+    `*Total Amount: ₹${grandRs.toLocaleString('en-IN')}*`,
+    advNum > 0 ? `Received Amount: ₹${advNum.toLocaleString('en-IN')}` : null,
+    advNum > 0 ? `Balance Due: ₹${Math.floor(balanceDue).toLocaleString('en-IN')}` : null,
+    invoiceUrl ? `` : null,
+    invoiceUrl ? `📄 *Download PDF Invoice:*\n${invoiceUrl}` : null,
+    ``,
+    `Thank you for choosing New Look Designer Studio!`,
+    `Instagram: ${studioInfo?.instagramHandle || '@newlookdesigner_1993'} | Ph: ${studioInfo?.phoneDisplay || '+91 97911 35987'}`,
+  ]
+    .filter((x) => x !== null)
+    .join('\n');
+}
+
+export function triggerPdfDownload(pdfBlob, filename) {
+  const url = URL.createObjectURL(pdfBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export async function generateInvoicePdfAsset(payload, studioInfo) {
   const NAVY = '#0B1548';
   const GOLD = '#C89B3C';
   const GOLD_LIGHT = '#F1D58A';
@@ -776,7 +901,6 @@ export async function downloadInvoicePdf(payload, studioInfo) {
     H - outerPad - 24
   );
 
-  // Trigger instant browser download
   const pdfBlob = canvasToPdfBlob(canvas);
   const safeNo = String(payload.billNo || 'bill').replace(/[^a-zA-Z0-9_-]+/g, '-');
   const safeName =
@@ -786,15 +910,16 @@ export async function downloadInvoicePdf(payload, studioInfo) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'customer';
   const filename = `NewLook-CashBill-${safeNo}-${safeName}.pdf`;
+  const pdfFile =
+    typeof File === 'function'
+      ? new File([pdfBlob], filename, { type: 'application/pdf' })
+      : null;
 
-  const url = URL.createObjectURL(pdfBlob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return { pdfBlob, pdfFile, filename };
+}
 
+export async function downloadInvoicePdf(payload, studioInfo) {
+  const { pdfBlob, filename } = await generateInvoicePdfAsset(payload, studioInfo);
+  triggerPdfDownload(pdfBlob, filename);
   return filename;
 }

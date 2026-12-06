@@ -8,11 +8,7 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  MapPin,
-  Mail,
-  Phone,
-  Instagram,
-  Landmark,
+  Share2,
 } from 'lucide-react';
 import {
   STUDIO_INFO,
@@ -21,30 +17,28 @@ import {
   isMobileOrWebView,
   isAndroidDevice,
 } from '../data/studioData';
-import { downloadInvoicePdf, numberToIndianWords } from '../lib/invoicePdf';
+import { isSupabaseConfigured } from '../lib/supabase';
+import {
+  downloadInvoicePdf,
+  generateInvoicePdfAsset,
+  triggerPdfDownload,
+  encodeInvoiceShareParam,
+  buildWhatsAppInvoiceMessage,
+  numberToIndianWords,
+} from '../lib/invoicePdf';
+import {
+  CornerFlourish,
+  InvoiceStudioHeader,
+  InvoiceBankAndPolicy,
+  InvoiceSignatureCard,
+  InvoiceQrAndFooter,
+} from './InvoiceReceiptSections';
 
 function addDaysIso(isoDate, days) {
   const base = isoDate ? new Date(`${isoDate}T00:00:00`) : new Date();
   if (Number.isNaN(base.getTime())) return '';
   base.setDate(base.getDate() + days);
   return base.toISOString().slice(0, 10);
-}
-
-function CornerFlourish({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-      className={`w-7 h-7 sm:w-9 sm:h-9 text-[#C89B3C] pointer-events-none ${className}`}
-      fill="none"
-    >
-      <path d="M2 42 C6 18, 18 6, 42 2" stroke="currentColor" strokeWidth="2.2" />
-      <path d="M2 26 Q18 22 26 2" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="13" cy="13" r="3" fill="currentColor" />
-      <circle cx="44" cy="4" r="2" fill="currentColor" />
-      <circle cx="4" cy="44" r="2" fill="currentColor" />
-    </svg>
-  );
 }
 
 export default function InvoiceModal({ enquiry, onSave, onClose }) {
@@ -57,7 +51,9 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
   const [advancePaid, setAdvancePaid] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
   const [waFallbackUrl, setWaFallbackUrl] = useState('');
+  const [readyPdfShare, setReadyPdfShare] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [sendingWa, setSendingWa] = useState(false);
   const prevEnquiryIdRef = useRef(null);
 
   useEffect(() => {
@@ -97,6 +93,7 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
     setAdvancePaid(saved?.advancePaid ?? '');
     setSavedNotice('');
     setWaFallbackUrl('');
+    setReadyPdfShare(null);
     // Reset form only when opening/switching customer so Save doesn't wipe savedNotice
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enquiry?.id]);
@@ -191,46 +188,78 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
     setTimeout(() => window.print(), 120);
   };
 
-  const handleSendWhatsApp = () => {
+  const handleSendWhatsApp = async () => {
     const payload = buildInvoicePayload();
-    onSave(enquiry.id, { invoice: payload });
+    const savedId = onSave(enquiry.id, { invoice: payload }) || enquiry.id;
+    setSendingWa(true);
 
-    const lines = items
-      .filter((r) => r.particulars.trim())
-      .map(
-        (r, i) =>
-          `${i + 1}. ${r.particulars} (${r.qty} × ₹${r.rate}) = ₹${computeRowAmount(r).total.toLocaleString('en-IN')}`
-      )
-      .join('\n');
+    try {
+      const { pdfBlob, pdfFile, filename } = await generateInvoicePdfAsset(payload, STUDIO_INFO);
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const needsSnapshot =
+        !isSupabaseConfigured ||
+        !savedId ||
+        String(savedId).startsWith('enq-') ||
+        savedId === '__quick__';
+      const fallbackToken = needsSnapshot ? encodeInvoiceShareParam(payload) : '';
+      const invoiceUrl = origin
+        ? `${origin}/invoice/${savedId}${fallbackToken ? `?b=${fallbackToken}` : ''}`
+        : '';
 
-    const msg = [
-      `*New Look Designer Studio — Cash Bill / Invoice*`,
-      `Invoice No: #${payload.billNo} | Date: ${payload.billDate}`,
-      payload.dueDate ? `Due Date: ${payload.dueDate}` : null,
-      `Customer: ${payload.customerName} (${payload.customerPhone})`,
-      ``,
-      lines,
-      ``,
-      `*Total Amount: ₹${grandRs.toLocaleString('en-IN')}*`,
-      advNum > 0 ? `Received Amount: ₹${advNum.toLocaleString('en-IN')}` : null,
-      advNum > 0 ? `Balance Due: ₹${Math.floor(balanceDue).toLocaleString('en-IN')}` : null,
-      ``,
-      `Thank you for choosing New Look Designer Studio!`,
-      `Instagram: ${STUDIO_INFO.instagramHandle} | Ph: ${STUDIO_INFO.phoneDisplay}`,
-    ]
-      .filter((x) => x !== null)
-      .join('\n');
+      const msg = buildWhatsAppInvoiceMessage({
+        payload,
+        invoiceUrl,
+        studioInfo: STUDIO_INFO,
+      });
 
-    const waUrl = buildCustomerWhatsAppLink(payload.customerPhone, msg);
-    const waBizUrl = isAndroidDevice()
-      ? buildWhatsAppBusinessIntentLink(payload.customerPhone, msg)
-      : waUrl;
-    navigator.clipboard?.writeText(msg);
-    setWaFallbackUrl(waBizUrl);
-    if (isMobileOrWebView()) {
-      showSavedBanner('Bill Copied! Open WhatsApp Business.');
-    } else {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      const waUrl = buildCustomerWhatsAppLink(payload.customerPhone, msg);
+      const waBizUrl = isAndroidDevice()
+        ? buildWhatsAppBusinessIntentLink(payload.customerPhone, msg)
+        : waUrl;
+
+      navigator.clipboard?.writeText(msg);
+      triggerPdfDownload(pdfBlob, filename);
+      setWaFallbackUrl(waBizUrl);
+
+      const canSharePdfFile =
+        typeof navigator !== 'undefined' &&
+        typeof navigator.canShare === 'function' &&
+        pdfFile &&
+        navigator.canShare({ files: [pdfFile] });
+
+      setReadyPdfShare(
+        canSharePdfFile
+          ? {
+              file: pdfFile,
+              filename,
+              title: `Invoice #${payload.billNo} — ${payload.customerName}`,
+              text: msg,
+            }
+          : null
+      );
+
+      if (isMobileOrWebView()) {
+        showSavedBanner(`PDF Ready (${filename})! Tap Share PDF or Open WhatsApp.`);
+      } else {
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        showSavedBanner(`PDF Downloaded (${filename}) & WhatsApp Opened!`);
+      }
+    } finally {
+      setSendingWa(false);
+    }
+  };
+
+  const handleNativeSharePdf = async () => {
+    if (!readyPdfShare?.file || typeof navigator?.share !== 'function') return;
+    try {
+      await navigator.share({
+        files: [readyPdfShare.file],
+        title: readyPdfShare.title,
+        text: readyPdfShare.text,
+      });
+      showSavedBanner(`Shared PDF: ${readyPdfShare.filename}`);
+    } catch {
+      // User dismissed share sheet cleanly
     }
   };
 
@@ -278,19 +307,30 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
             <button
               type="button"
               onClick={handleSendWhatsApp}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#48BB78]/45 text-[#9AE6B4] hover:bg-[#2A2A33] cursor-pointer"
+              disabled={sendingWa}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] border border-[#48BB78]/55 text-[#9AE6B4] hover:bg-[#2A2A33] cursor-pointer disabled:opacity-60"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              <span>Copy / WhatsApp Bill</span>
+              <span>{sendingWa ? 'Preparing PDF...' : 'Send PDF to WhatsApp'}</span>
             </button>
+            {readyPdfShare && (
+              <button
+                type="button"
+                onClick={handleNativeSharePdf}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-[#25D366] text-[#070709] hover:brightness-105 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share PDF File</span>
+              </button>
+            )}
             {waFallbackUrl && (
               <a
                 href={waFallbackUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-[#25D366] text-[#070709]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-[#1B4332] border border-[#25D366]/65 text-[#B7F4CE] hover:brightness-110"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
                 <span>Open WhatsApp</span>
               </a>
             )}
@@ -314,54 +354,7 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
             <CornerFlourish className="absolute bottom-1.5 left-1.5 -scale-y-100" />
             <CornerFlourish className="absolute bottom-1.5 right-1.5 scale-x-[-1] scale-y-[-1]" />
 
-            {/* Top Brand Header */}
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-[#C89B3C]/70">
-              <div className="flex items-start gap-3.5 sm:gap-5">
-                {/* Midnight Navy & Gold N Emblem Card */}
-                <div className="w-18 h-18 sm:w-22 sm:h-22 rounded-xl bg-[#0B1548] border-2 border-[#C89B3C] p-2 flex items-center justify-center shadow-md shrink-0">
-                  <img
-                    src="/images/logo-n-gold.jpg"
-                    alt="New Look Designer Studio Gold N Logo"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <div className="space-y-1.5 min-w-0">
-                  <h4 className="font-editorial text-2xl sm:text-3xl font-bold text-[#0B1548] leading-tight">
-                    New Look Designer Studio
-                  </h4>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[#0B1548]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#C89B3C]" />
-                      <span>97911 35987</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Instagram className="w-3.5 h-3.5 text-[#C89B3C]" />
-                      <span>{STUDIO_INFO.instagramHandle}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-[#C89B3C]" />
-                      <span className="break-all">{STUDIO_INFO.email}</span>
-                    </span>
-                  </div>
-                  <p className="flex items-start gap-1.5 text-[11px] sm:text-xs text-[#4A5568] leading-snug">
-                    <MapPin className="w-3.5 h-3.5 text-[#C89B3C] shrink-0 mt-0.5" />
-                    <span>
-                      8/352, MGR Street, Vijaya Nagaram, Medavakkam, Chennai, Tamil Nadu - 600100
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2">
-                <p className="font-crest text-sm sm:text-base font-bold tracking-[0.14em] text-[#0B1548]">
-                  CASH BILL / INVOICE
-                </p>
-                <span className="inline-block px-3 py-1 rounded bg-[#0B1548] border border-[#C89B3C] text-[#F1D58A] font-crest text-[9px] font-bold tracking-[0.16em] uppercase">
-                  ORIGINAL FOR RECIPIENT
-                </span>
-              </div>
-            </div>
+            <InvoiceStudioHeader studioInfo={STUDIO_INFO} />
 
             {/* Invoice No, Invoice Date & Due Date Strip */}
             <div className="py-3.5 border-b border-[#C89B3C]/65 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
@@ -522,57 +515,7 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
 
             {/* Bottom Summary + Bank Details + Alteration Policy + Signature Box */}
             <div className="pt-5 grid lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-6 space-y-3.5 order-2 lg:order-1">
-                {/* Bank Account & UPI Details */}
-                <div className="rounded-xl border border-[#C89B3C]/60 bg-[#FAF6EC]/70 p-3.5 sm:p-4 text-[11px] sm:text-xs space-y-1.5">
-                  <p className="inline-flex items-center gap-1.5 font-crest text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B1548] pb-1 border-b border-[#C89B3C]/40 w-full">
-                    <Landmark className="w-3.5 h-3.5 text-[#C89B3C]" />
-                    <span>Bank &amp; UPI Payment Details</span>
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[#0B1548] pt-0.5">
-                    <p>
-                      <span className="text-[#4A5568]">Account Name:</span>{' '}
-                      <strong className="font-bold">H Safi Ullah</strong>
-                    </p>
-                    <p>
-                      <span className="text-[#4A5568]">Bank:</span>{' '}
-                      <strong className="font-bold">Union Bank of India</strong>
-                    </p>
-                    <p>
-                      <span className="text-[#4A5568]">A/C No:</span>{' '}
-                      <strong className="font-bold">11981 00110 05542</strong>
-                    </p>
-                    <p>
-                      <span className="text-[#4A5568]">IFSC:</span>{' '}
-                      <strong className="font-bold">UBIN0811980</strong>
-                    </p>
-                    <p className="sm:col-span-2">
-                      <span className="text-[#4A5568]">Branch:</span>{' '}
-                      <span className="font-semibold">Medavakkam Perumbakkam Main Road</span>
-                    </p>
-                    <p className="sm:col-span-2">
-                      <span className="text-[#4A5568]">UPI ID:</span>{' '}
-                      <strong className="font-bold">hsafiullah84@uboi</strong>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Alteration Policy */}
-                <div className="rounded-xl border border-[#C89B3C]/40 bg-[#FFFDF9] p-3.5 text-[10.5px] sm:text-[11px] text-[#4A5568] space-y-1.5 leading-snug">
-                  <p className="font-crest text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#0B1548]">
-                    Alteration Policy
-                  </p>
-                  <p>
-                    <strong className="text-[#0B1548]">7-Day Window:</strong> Customers must inform us of any required alterations within 7 days of delivery or pickup. Requests made after 7 days will be treated as a new alteration order and charged accordingly.
-                  </p>
-                  <p>
-                    <strong className="text-[#0B1548]">Scope of Alterations:</strong> Minor fit adjustments requested within 7 days are complimentary; design changes or added materials will incur extra charges.
-                  </p>
-                  <p>
-                    <strong className="text-[#0B1548]">Pickup &amp; Delivery:</strong> Customers may bring the dress directly to our studio, or request doorstep pickup and delivery at an additional courier charge.
-                  </p>
-                </div>
-              </div>
+              <InvoiceBankAndPolicy />
 
               <div className="lg:col-span-6 space-y-4 order-1 lg:order-2">
                 <div className="space-y-2 text-xs sm:text-sm">
@@ -611,68 +554,11 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                   </div>
                 </div>
 
-                {/* Gold-Bordered Signature Card */}
-                <div className="rounded-xl border-2 border-[#C89B3C] bg-[#FFFDF9] px-6 py-4 text-center space-y-1">
-                  <p className="font-editorial italic text-2xl font-bold text-[#0B1548] leading-tight">
-                    Safiullah Hussain
-                  </p>
-                  <p className="font-crest text-[8.5px] font-bold tracking-[0.28em] text-[#C89B3C] uppercase pb-1">
-                    FASHION DESIGNER
-                  </p>
-                  <p className="text-xs font-bold text-[#0B1548]">Signature</p>
-                  <p className="text-xs text-[#4A5568]">New Look Designer Studio</p>
-                </div>
+                <InvoiceSignatureCard />
               </div>
             </div>
 
-            {/* Dual QR Code Footer Band: Bank UPI Payment QR + Google Review QR */}
-            <div className="mt-5 pt-4 border-t border-[#C89B3C]/50 grid sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3.5 flex items-center gap-4">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
-                  <img
-                    src="/images/upi-qr-clean.png"
-                    alt="Union Bank UPI QR Code - H Safi Ullah"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0 space-y-1 text-xs">
-                  <p className="font-crest text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B1548]">
-                    Scan &amp; Pay via UPI
-                  </p>
-                  <p className="font-bold text-[#0B1548] truncate">H Safi Ullah</p>
-                  <p className="text-[11px] text-[#4A5568] truncate">Union Bank of India</p>
-                  <p className="text-[11px] font-semibold text-[#0B1548] break-all">
-                    hsafiullah84@uboi
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[#C89B3C]/55 bg-[#FAF6EC]/60 p-3.5 flex items-center gap-4">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg bg-white border border-[#C89B3C]/45 p-1 shrink-0 overflow-hidden flex items-center justify-center">
-                  <img
-                    src="/images/google-review-qr-clean.png"
-                    alt="Rate New Look Designer Studio on Google QR Code"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0 space-y-1 text-xs">
-                  <p className="font-crest text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B1548]">
-                    Rate Us on Google
-                  </p>
-                  <p className="font-semibold text-[#0B1548] leading-snug">
-                    Loved your custom fit?
-                  </p>
-                  <p className="text-[11px] text-[#4A5568] leading-snug">
-                    Scan the QR code to share your 5★ Google review!
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3.5 pt-2.5 border-t border-[#C89B3C]/25 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#4A5568]">
-              <span>Goods once sold cannot be taken or exchanged. · <strong className="text-[#0B1548]">E.&amp;O.E.</strong></span>
-              <span>New Look Designer Studio · Est. 1993 · Customized Designer</span>
-            </div>
+            <InvoiceQrAndFooter />
           </div>
 
           {/* Save & Download PDF Button Row */}
