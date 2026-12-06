@@ -223,10 +223,16 @@ export default function AdminPage() {
 
   const buildStageMessage = (enq, stage) => {
     switch (stage) {
-      case 'Welcome':
-        return `Welcome to New Look Designer Studio, ${enq.name}! ✨ Thank you for booking "${enq.service}"${
-          enq.orderNo ? ` (${enq.orderNo})` : ''
-        }. Our Medavakkam atelier team will take great care of your custom fit! Call ${STUDIO_INFO.phoneDisplay} anytime.`;
+      case 'Welcome': {
+        const category = enq.gender || enq.measurements?.gender;
+        const fallbackTitle = normalizeWearCategory(category) === "Men's Wear" ? 'Mr.' : 'Mrs.';
+        const customerLabel = formatNameWithTitle(fallbackTitle, enq.name || 'Customer');
+        const orderRef = String(enq.orderNo || `NL-${String(enq.id || '').slice(-4)}` || '101').replace(
+          /^#/,
+          ''
+        );
+        return `Thank You for Choosing New Look Designer Studio! ✨ Welcome, dear ${customerLabel}. Your dress order (#${orderRef}) is confirmed. Need help with sizing or styling before we get started? Call ${STUDIO_INFO.phoneDisplay} (within 3 days).`;
+      }
       case 'Work Started':
         return `Hello ${enq.name}, great news from New Look Designer Studio! ✂️✨ Our master tailors have started working on your "${enq.service}"${
           enq.eventDate && enq.eventDate !== 'Flexible' ? ` (Target Date: ${enq.eventDate})` : ''
