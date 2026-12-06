@@ -141,6 +141,15 @@ export const ALL_SERVICE_GROUPS = [
   },
 ];
 
+export const ORDER_STATUS_OPTIONS = ['Welcome', 'Work Started', 'Completed', 'Thank You'];
+
+export function normalizeOrderStatus(status) {
+  if (status === 'Work Started') return 'Work Started';
+  if (status === 'Completed') return 'Completed';
+  if (status === 'Thank You' || status === 'ThankYou') return 'Thank You';
+  return 'Welcome';
+}
+
 export const CUSTOMER_TITLES = ['Mr.', 'Ms.', 'Mrs.'];
 
 export const WEAR_CATEGORIES = ["Women's Wear", "Men's Wear", "Kid's Wear", "Pet's Wear"];
@@ -681,7 +690,7 @@ export const INITIAL_ENQUIRIES = [
     service: "Men's Fashion & Suit Design",
     eventDate: '2026-12-28',
     notes: 'Midnight emerald raw silk Bandhgala for reception evening.',
-    status: 'New',
+    status: 'Welcome',
     createdAt: '2026-12-01 12:40 PM',
     measurements: { top: {}, bottom: {} },
   },
@@ -694,7 +703,7 @@ export const INITIAL_ENQUIRIES = [
     service: 'Lehengas & Wedding Gown Design',
     eventDate: '2026-12-22',
     notes: 'Matching ivory silk reception lehenga with gold border detailing.',
-    status: 'Trial Ready',
+    status: 'Completed',
     createdAt: '2026-12-01 01:10 PM',
     measurements: {
       top: { length: '14', waist: '29' },

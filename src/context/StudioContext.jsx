@@ -5,6 +5,7 @@ import {
   INITIAL_REVIEWS,
   INITIAL_ENQUIRIES,
   INITIAL_OCCASION_WISH,
+  normalizeOrderStatus,
 } from '../data/studioData';
 import { ARCHIVE_PHOTOS } from '../data/archivePhotos';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -42,7 +43,7 @@ function mapRowToEnquiry(row) {
     service: row.service,
     eventDate: row.event_date || 'Flexible',
     notes: row.notes || '',
-    status: row.status || 'New',
+    status: normalizeOrderStatus(row.status),
     measurements: row.measurements || { top: {}, bottom: {} },
     invoice: row.measurements?.invoice || null,
     createdAt: row.created_at
@@ -198,7 +199,7 @@ export function StudioProvider({ children }) {
       id: newId,
       orderNo: enquiry.orderNo || nextOrderNo,
       orderDate: enquiry.orderDate || todayIso,
-      status: 'New',
+      status: 'Welcome',
       createdAt: new Date().toLocaleString('en-IN', {
         dateStyle: 'medium',
         timeStyle: 'short',
@@ -222,7 +223,7 @@ export function StudioProvider({ children }) {
           service: item.service,
           event_date: item.eventDate || 'Flexible',
           notes: item.notes || '',
-          status: 'New',
+          status: item.status || 'Welcome',
           measurements: item.measurements,
         })
         .select()

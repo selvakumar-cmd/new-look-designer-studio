@@ -36,6 +36,8 @@ import { triggerAutoWhatsApp } from '../lib/whatsappApi';
 import { useStudio } from '../context/StudioContext';
 import {
   SERVICE_CATEGORIES,
+  ORDER_STATUS_OPTIONS,
+  normalizeOrderStatus,
   OCCASION_PRESETS,
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
@@ -51,13 +53,11 @@ import {
   isAndroidDevice,
 } from '../data/studioData';
 
-const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
-
 const STATUS_BADGE_STYLES = {
-  New: 'bg-[#1E1E24] text-[#F1D58A] border-[#C89B3C]/45',
+  Welcome: 'bg-[#1E1E24] text-[#F1D58A] border-[#C89B3C]/45',
   'Work Started': 'bg-[#2E210B] text-[#F7DF99] border-[#D4AF37]/65',
-  'Trial Ready': 'bg-[#0E241C] text-[#7BE0AD] border-[#38A169]/55',
   Completed: 'bg-[#142616] text-[#9AE6B4] border-[#48BB78]/55',
+  'Thank You': 'bg-[#0E241C] text-[#7BE0AD] border-[#25D366]/55',
 };
 
 export default function AdminPage() {
@@ -187,7 +187,8 @@ export default function AdminPage() {
     const qDigits = q.replace(/\D/g, '');
 
     return enquiries.filter((enq) => {
-      if (statusFilter !== 'All' && enq.status !== statusFilter) return false;
+      const normalizedStatus = normalizeOrderStatus(enq.status);
+      if (statusFilter !== 'All' && normalizedStatus !== statusFilter) return false;
       if (!q) return true;
 
       const phoneDigits = String(enq.phone || '').replace(/\D/g, '');
@@ -222,25 +223,25 @@ export default function AdminPage() {
 
   const buildStageMessage = (enq, stage) => {
     switch (stage) {
-      case 'ThankYou':
-        return `Thank You for Choosing New Look Designer Studio! ✨ Dear ${enq.name}, thank you for your enquiry for "${enq.service}". Our Medavakkam atelier team will assist you shortly. Call ${STUDIO_INFO.phoneDisplay} anytime.`;
+      case 'Welcome':
+        return `Welcome to New Look Designer Studio, ${enq.name}! ✨ Thank you for booking "${enq.service}"${
+          enq.orderNo ? ` (${enq.orderNo})` : ''
+        }. Our Medavakkam atelier team will take great care of your custom fit! Call ${STUDIO_INFO.phoneDisplay} anytime.`;
       case 'Work Started':
         return `Hello ${enq.name}, great news from New Look Designer Studio! ✂️✨ Our master tailors have started working on your "${enq.service}"${
           enq.eventDate && enq.eventDate !== 'Flexible' ? ` (Target Date: ${enq.eventDate})` : ''
         }. Call ${STUDIO_INFO.phoneDisplay} for any updates!`;
-      case 'Trial Ready':
-        return `Hello ${enq.name}, your "${enq.service}" is ready for trial fitting at New Look Designer Studio, Medavakkam! ✨ Visit us between 10 AM – 8 PM or call ${STUDIO_INFO.phoneDisplay}.`;
       case 'Completed':
         return `Hello ${enq.name}, your bespoke "${enq.service}" from New Look Designer Studio is complete and ready for pickup! 👑 Thank you for choosing us.`;
+      case 'Thank You':
+        return `Thank You for Choosing New Look Designer Studio! ✨ Dear ${enq.name}, thank you for trusting us with your "${enq.service}". We look forward to crafting for you again! Call ${STUDIO_INFO.phoneDisplay} anytime.`;
       default:
         return `Hello ${enq.name}, following up on your "${enq.service}" order at New Look Designer Studio.`;
     }
   };
 
   const handleStageNotify = async (enq, stage) => {
-    if (stage !== 'ThankYou') {
-      updateEnquiryStatus(enq.id, stage);
-    }
+    updateEnquiryStatus(enq.id, stage);
     const msg = buildStageMessage(enq, stage);
     const waUrl = buildCustomerWhatsAppLink(enq.phone, msg);
     const waBizUrl = isAndroidDevice()
@@ -262,7 +263,12 @@ export default function AdminPage() {
     setActionBanner({
       customer: enq.name,
       phone: enq.phone,
-      stage: stage === 'ThankYou' ? 'Thank You Greeting' : stage,
+      stage:
+        stage === 'Welcome'
+          ? 'Welcome Greeting'
+          : stage === 'Thank You'
+          ? 'Thank You Greeting'
+          : stage,
       msg,
       waUrl,
       waBizUrl,
@@ -854,7 +860,7 @@ export default function AdminPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                {['All', ...STATUS_OPTIONS].map((stage) => (
+                {['All', ...ORDER_STATUS_OPTIONS].map((stage) => (
                   <button
                     key={stage}
                     type="button"
@@ -886,8 +892,9 @@ export default function AdminPage() {
               </div>
             ) : (
               filteredEnquiries.map((enq) => {
+                const displayStatus = normalizeOrderStatus(enq.status);
                 const badgeClass =
-                  STATUS_BADGE_STYLES[enq.status] || STATUS_BADGE_STYLES.New;
+                  STATUS_BADGE_STYLES[displayStatus] || STATUS_BADGE_STYLES.Welcome;
                 const telHref = `tel:+${normalizeIndianPhone(enq.phone) || enq.phone}`;
                 const topCount = Object.values(enq.measurements?.top || {}).filter((v) =>
                   String(v || '').trim()
@@ -925,7 +932,7 @@ export default function AdminPage() {
                           <span
                             className={`px-3 py-0.5 rounded-full border font-crest text-[10px] uppercase tracking-wider font-bold ${badgeClass}`}
                           >
-                            {enq.status}
+                            {displayStatus}
                           </span>
                           <button
                             type="button"
@@ -1009,11 +1016,11 @@ export default function AdminPage() {
                         </button>
                         <select
                           aria-label={`Status for ${enq.name}`}
-                          value={enq.status}
+                          value={displayStatus}
                           onChange={(e) => updateEnquiryStatus(enq.id, e.target.value)}
                           className="rounded-xl border border-[#C89B3C]/35 bg-[#09090C] px-3 py-2 text-xs font-semibold text-[#FFFDF9]"
                         >
-                          {STATUS_OPTIONS.map((opt) => (
+                          {ORDER_STATUS_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>
                               {opt}
                             </option>
@@ -1038,11 +1045,11 @@ export default function AdminPage() {
 
                       <button
                         type="button"
-                        onClick={() => handleStageNotify(enq, 'ThankYou')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] hover:bg-[#282832] text-[#F1D58A] border border-[#C89B3C]/40 cursor-pointer"
+                        onClick={() => handleStageNotify(enq, 'Welcome')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] hover:bg-[#282832] text-[#9AE6B4] border border-[#48BB78]/40 cursor-pointer"
                       >
-                        <HeartHandshake className="w-3.5 h-3.5 text-[#25D366]" />
-                        <span>Send Thank You Greeting</span>
+                        <Sparkles className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>Welcome Greeting</span>
                       </button>
 
                       <button
@@ -1056,20 +1063,20 @@ export default function AdminPage() {
 
                       <button
                         type="button"
-                        onClick={() => handleStageNotify(enq, 'Trial Ready')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] hover:bg-[#282832] text-[#9AE6B4] border border-[#48BB78]/40 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Trial Ready WhatsApp</span>
-                      </button>
-
-                      <button
-                        type="button"
                         onClick={() => handleStageNotify(enq, 'Completed')}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] hover:bg-[#282832] text-[#DED6C6] border border-[#C89B3C]/30 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#25D366]" />
                         <span>Completed / Pickup</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleStageNotify(enq, 'Thank You')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1E1E24] hover:bg-[#282832] text-[#F1D58A] border border-[#C89B3C]/40 cursor-pointer"
+                      >
+                        <HeartHandshake className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>Thank You Greeting</span>
                       </button>
                     </div>
                   </div>

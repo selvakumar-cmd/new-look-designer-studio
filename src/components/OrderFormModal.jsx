@@ -4,13 +4,13 @@ import {
   TOP_MEASUREMENT_FIELDS,
   BOTTOM_MEASUREMENT_FIELDS,
   ALL_SERVICE_GROUPS,
+  ORDER_STATUS_OPTIONS,
+  normalizeOrderStatus,
   buildCustomerWhatsAppLink,
   buildWhatsAppBusinessIntentLink,
   isMobileOrWebView,
   isAndroidDevice,
 } from '../data/studioData';
-
-const STATUS_OPTIONS = ['New', 'Work Started', 'Trial Ready', 'Completed'];
 
 export default function OrderFormModal({
   enquiry,
@@ -24,7 +24,7 @@ export default function OrderFormModal({
   const [phone, setPhone] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [service, setService] = useState('');
-  const [status, setStatus] = useState('New');
+  const [status, setStatus] = useState('Welcome');
   const [description, setDescription] = useState('');
   const [top, setTop] = useState({});
   const [bottom, setBottom] = useState({});
@@ -39,7 +39,7 @@ export default function OrderFormModal({
     setPhone(enquiry.phone || '');
     setDueDate(enquiry.eventDate && enquiry.eventDate !== 'Flexible' ? enquiry.eventDate : '');
     setService(enquiry.service || services[0]?.title || '');
-    setStatus(enquiry.status || 'New');
+    setStatus(normalizeOrderStatus(enquiry.status));
     setDescription(enquiry.notes || '');
     setTop(enquiry.measurements?.top || {});
     setBottom(enquiry.measurements?.bottom || {});
@@ -406,7 +406,7 @@ export default function OrderFormModal({
                       onChange={(e) => setStatus(e.target.value)}
                       className="w-full rounded-lg border border-[#C89B3C]/35 bg-[#09090C] px-2.5 py-2 text-xs font-semibold text-[#F1D58A]"
                     >
-                      {STATUS_OPTIONS.map((opt) => (
+                      {ORDER_STATUS_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
                         </option>
