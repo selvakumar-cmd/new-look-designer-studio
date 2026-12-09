@@ -6,6 +6,7 @@ import {
   INITIAL_ENQUIRIES,
   INITIAL_OCCASION_WISH,
   normalizeOrderStatus,
+  getDueDateAlertInfo,
 } from '../data/studioData';
 import { ARCHIVE_PHOTOS } from '../data/archivePhotos';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -40,6 +41,10 @@ function mapRowToEnquiry(row) {
     name: row.name,
     phone: row.phone,
     gender: row.measurements?.gender || '',
+    orderTitle: row.measurements?.orderTitle || '',
+    referenceImages: Array.isArray(row.measurements?.referenceImages)
+      ? row.measurements.referenceImages
+      : [],
     service: row.service,
     eventDate: row.event_date || 'Flexible',
     notes: row.notes || '',
@@ -191,9 +196,17 @@ export function StudioProvider({ children }) {
     const nextOrderNo = `NL-${maxOrderNum + 1}`;
     const todayIso = new Date().toISOString().slice(0, 10);
     const genderVal = enquiry.gender || enquiry.measurements?.gender || '';
+    const orderTitleVal = enquiry.orderTitle || enquiry.measurements?.orderTitle || '';
+    const refImgs = Array.isArray(enquiry.referenceImages)
+      ? enquiry.referenceImages
+      : Array.isArray(enquiry.measurements?.referenceImages)
+      ? enquiry.measurements.referenceImages
+      : [];
     const mergedMeasurements = {
       ...(enquiry.measurements || { top: {}, bottom: {} }),
       ...(genderVal ? { gender: genderVal } : {}),
+      ...(orderTitleVal ? { orderTitle: orderTitleVal } : {}),
+      ...(refImgs.length > 0 ? { referenceImages: refImgs } : {}),
     };
     const item = {
       id: newId,
@@ -206,6 +219,8 @@ export function StudioProvider({ children }) {
       }),
       ...enquiry,
       gender: genderVal,
+      orderTitle: orderTitleVal,
+      referenceImages: refImgs,
       measurements: mergedMeasurements,
     };
 
@@ -260,13 +275,24 @@ export function StudioProvider({ children }) {
       if (updates.eventDate !== undefined) payload.event_date = updates.eventDate;
       if (updates.notes !== undefined) payload.notes = updates.notes;
       if (updates.status !== undefined) payload.status = updates.status;
-      if (updates.measurements !== undefined || updates.invoice !== undefined) {
+      if (
+        updates.measurements !== undefined ||
+        updates.invoice !== undefined ||
+        updates.orderTitle !== undefined ||
+        updates.referenceImages !== undefined
+      ) {
         const current = enquiries.find((item) => item.id === id);
         const mergedMeasurements = {
           ...(updates.measurements || current?.measurements || { top: {}, bottom: {} }),
         };
         if (updates.invoice !== undefined) {
           mergedMeasurements.invoice = updates.invoice;
+        }
+        if (updates.orderTitle !== undefined) {
+          mergedMeasurements.orderTitle = updates.orderTitle;
+        }
+        if (updates.referenceImages !== undefined) {
+          mergedMeasurements.referenceImages = updates.referenceImages;
         }
         payload.measurements = mergedMeasurements;
       }
@@ -379,6 +405,20 @@ export function StudioProvider({ children }) {
     setIsAdmin(false);
   };
 
+  const dueAlerts = useMemo(() => {
+    return enquiries
+      .map((enq) => {
+        const dueDate =
+          enq.eventDate && enq.eventDate !== 'Flexible'
+            ? enq.eventDate
+            : enq.invoice?.dueDate || '';
+        const alert = getDueDateAlertInfo(dueDate, enq.status);
+        return alert ? { enq, dueDate, alert } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.alert.daysLeft - b.alert.daysLeft);
+  }, [enquiries]);
+
   return (
     <StudioContext.Provider
       value={{
@@ -386,6 +426,7 @@ export function StudioProvider({ children }) {
         lookbook,
         reviews,
         enquiries,
+        dueAlerts,
         archivePhotos,
         isAdmin,
         isSupabaseConfigured,

@@ -5,7 +5,8 @@ import { useStudio } from '../context/StudioContext';
 
 export default function Navbar({ onOpenBooking }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isAdmin, archivePhotos } = useStudio();
+  const { isAdmin, archivePhotos, dueAlerts } = useStudio();
+  const alertCount = isAdmin ? dueAlerts.length : 0;
 
   const navItems = [
     { label: 'Home', to: '/' },
@@ -64,6 +65,11 @@ export default function Navbar({ onOpenBooking }) {
             >
               <Shield className="w-3.5 h-3.5" />
               <span>{isAdmin ? 'Admin Panel' : 'Admin Login'}</span>
+              {alertCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-bold leading-tight">
+                  {alertCount}
+                </span>
+              )}
             </NavLink>
           </div>
 

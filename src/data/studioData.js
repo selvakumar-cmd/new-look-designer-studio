@@ -90,6 +90,32 @@ export const SERVICE_CATEGORIES = [
   'Franchise',
 ];
 
+export const WOMENS_DRESSES = [
+  'Skirt',
+  'Lehenga Choli',
+  'Churidar',
+  'Salwar',
+  'Palazzo',
+  'Pattiyala',
+  'Kurti',
+  'Basic Blouse',
+  'Basic Lining Blouse',
+  'Designer Blouse',
+  'Embroidery Blouse',
+  'Aari Blouse',
+];
+
+export const MENS_DRESSES = [
+  'Shirt',
+  'Trowser',
+  'Half Trowser',
+  'Kurta Pyjama',
+  'Safari Suit',
+  'Uniforms',
+];
+
+export const ALL_DRESS_OPTIONS = [...WOMENS_DRESSES, ...MENS_DRESSES];
+
 export const ALL_SERVICE_GROUPS = [
   {
     group: 'Consultations',
@@ -115,6 +141,10 @@ export const ALL_SERVICE_GROUPS = [
     ],
   },
   {
+    group: "Women's & Ethnic Dresses",
+    options: WOMENS_DRESSES,
+  },
+  {
     group: "Men's Fashion & Master Tailoring",
     options: [
       "Men's Fashion & Suit Design",
@@ -122,6 +152,10 @@ export const ALL_SERVICE_GROUPS = [
       'Pattern Making & Master Tailoring',
       'Institutional & Boutique Uniforms',
     ],
+  },
+  {
+    group: "Men's Dresses & Uniforms",
+    options: MENS_DRESSES,
   },
   {
     group: "Kids', Family & Pet Couture",
@@ -140,6 +174,116 @@ export const ALL_SERVICE_GROUPS = [
     ],
   },
 ];
+
+export const ORDER_TITLES = [
+  { code: 'A', label: 'Aari', full: 'A - Aari' },
+  { code: 'B', label: 'Bridal', full: 'B - Bridal' },
+  { code: 'C', label: 'Casual', full: 'C - Casual' },
+  { code: 'D', label: 'Designer', full: 'D - Designer' },
+  { code: 'E', label: 'Embroidery', full: 'E - Embroidery' },
+  { code: 'F', label: 'Fast Delivery', full: 'F - Fast Delivery' },
+];
+
+export function formatOrderTitleBadge(codeOrFull) {
+  if (!codeOrFull) return '';
+  const match = ORDER_TITLES.find(
+    (t) => t.code === codeOrFull || t.full === codeOrFull
+  );
+  return match ? match.full : String(codeOrFull);
+}
+
+export function applyOrderTitlePrefix(orderNo, titleFullOrCode) {
+  const clean = String(orderNo || '').trim();
+  const found = ORDER_TITLES.find(
+    (t) => t.code === titleFullOrCode || t.full === titleFullOrCode
+  );
+  const nextPrefix = found ? found.code : 'NL';
+  if (!clean) return `${nextPrefix}-101`;
+  if (/^(NL|[A-F])-/i.test(clean)) {
+    return clean.replace(/^(NL|[A-F])-/i, `${nextPrefix}-`);
+  }
+  if (/^\d+$/.test(clean)) {
+    return `${nextPrefix}-${clean}`;
+  }
+  return clean;
+}
+
+export function getDueDateAlertInfo(eventDate, status) {
+  const normalized = normalizeOrderStatus(status);
+  if (normalized === 'Completed' || normalized === 'Thank You') return null;
+  if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(eventDate).trim())) return null;
+
+  const [y, m, d] = String(eventDate).trim().split('-').map(Number);
+  const due = new Date(y, m - 1, d);
+  if (Number.isNaN(due.getTime())) return null;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((due.getTime() - today.getTime()) / 86400000);
+
+  if (daysLeft < 0) {
+    const overdueDays = Math.abs(daysLeft);
+    return {
+      level: 'overdue',
+      daysLeft,
+      label: `Overdue · ${overdueDays}d late`,
+      shortLabel: `OVERDUE (${overdueDays}D)`,
+    };
+  }
+  if (daysLeft === 0) {
+    return {
+      level: 'today',
+      daysLeft: 0,
+      label: 'Due Today',
+      shortLabel: 'DUE TODAY',
+    };
+  }
+  if (daysLeft === 1) {
+    return {
+      level: 'soon',
+      daysLeft: 1,
+      label: 'Due Tomorrow',
+      shortLabel: 'DUE TOMORROW',
+    };
+  }
+  if (daysLeft <= 3) {
+    return {
+      level: 'soon',
+      daysLeft,
+      label: `Due in ${daysLeft} days`,
+      shortLabel: `DUE IN ${daysLeft}D`,
+    };
+  }
+  return null;
+}
+
+export function compressImageFileToDataUrl(file, { maxSize = 720, quality = 0.72 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No file provided'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export const ORDER_STATUS_OPTIONS = ['Welcome', 'Work Started', 'Completed', 'Thank You'];
 
@@ -207,7 +351,7 @@ export function normalizeWearCategory(category) {
 }
 
 export function inferGenderFromTopic(topic) {
-  const lower = String(topic || '').toLowerCase();
+  const lower = String(topic || '').toLowerCase().trim();
   if (lower.includes('pet')) {
     return "Pet's Wear";
   }
@@ -223,7 +367,12 @@ export function inferGenderFromTopic(topic) {
     lower.includes("men's") ||
     lower.includes('bandhgala') ||
     lower.includes('sherwani') ||
-    lower.includes('suit design')
+    lower.includes('suit design') ||
+    MENS_DRESSES.some((d) => d.toLowerCase() === lower) ||
+    lower.includes('trowser') ||
+    lower.includes('kurta pyjama') ||
+    lower.includes('safari suit') ||
+    lower.includes('uniforms')
   ) {
     return "Men's Wear";
   }
@@ -246,12 +395,15 @@ export function resolveServiceForCategorySwitch(currentService, nextCategory) {
 export function getServiceGroupsForGender(gender, includeConsultations = true) {
   const base = includeConsultations ? ALL_SERVICE_GROUPS : ALL_SERVICE_GROUPS.slice(1);
   const normalized = normalizeWearCategory(gender);
-  const womens = base.filter((g) => g.group.startsWith('Bridal & Women'));
+  const womens = base.filter(
+    (g) => g.group.startsWith('Bridal & Women') || g.group.startsWith("Women's")
+  );
   const mens = base.filter((g) => g.group.startsWith("Men's"));
   const kidsAndPets = base.filter((g) => g.group.startsWith("Kids', Family"));
   const rest = base.filter(
     (g) =>
       !g.group.startsWith('Bridal & Women') &&
+      !g.group.startsWith("Women's") &&
       !g.group.startsWith("Men's") &&
       !g.group.startsWith("Kids', Family")
   );

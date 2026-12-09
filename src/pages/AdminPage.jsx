@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Shield,
   LogOut,
@@ -26,6 +26,10 @@ import {
   Receipt,
   Eye,
   EyeOff,
+  Bell,
+  AlertTriangle,
+  Pencil,
+  Camera,
 } from 'lucide-react';
 import OrderFormModal from '../components/OrderFormModal';
 import InvoiceModal from '../components/InvoiceModal';
@@ -37,7 +41,11 @@ import { useStudio } from '../context/StudioContext';
 import {
   SERVICE_CATEGORIES,
   ORDER_STATUS_OPTIONS,
+  ORDER_TITLES,
   normalizeOrderStatus,
+  formatOrderTitleBadge,
+  applyOrderTitlePrefix,
+  getDueDateAlertInfo,
   OCCASION_PRESETS,
   STUDIO_INFO,
   buildCustomerWhatsAppLink,
@@ -66,6 +74,7 @@ export default function AdminPage() {
     loginAdmin,
     logoutAdmin,
     enquiries,
+    dueAlerts,
     addEnquiry,
     updateEnquiry,
     updateEnquiryStatus,
@@ -101,10 +110,21 @@ export default function AdminPage() {
   const [showWalkInForm, setShowWalkInForm] = useState(false);
   const [editingEnquiryId, setEditingEnquiryId] = useState(null);
   const [invoiceEnquiryId, setInvoiceEnquiryId] = useState(null);
+  const [editingOrderNoId, setEditingOrderNoId] = useState(null);
+  const [draftOrderNo, setDraftOrderNo] = useState('');
+  const [showAlertsPanel, setShowAlertsPanel] = useState(true);
+  const [notifPermission, setNotifPermission] = useState(() =>
+    typeof window !== 'undefined' && typeof window.Notification !== 'undefined'
+      ? window.Notification.permission
+      : 'unsupported'
+  );
+  const notifiedOnceRef = useRef(false);
 
   // Walk-in Customer Form
   const [walkTitle, setWalkTitle] = useState('Ms.');
   const [walkTitleTouched, setWalkTitleTouched] = useState(false);
+  const [walkOrderTitle, setWalkOrderTitle] = useState('');
+  const [walkOrderNo, setWalkOrderNo] = useState('');
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
   const [walkGender, setWalkGender] = useState("Women's Wear");
@@ -194,6 +214,7 @@ export default function AdminPage() {
       const phoneDigits = String(enq.phone || '').replace(/\D/g, '');
       const matchesText =
         String(enq.orderNo || '').toLowerCase().includes(q) ||
+        String(enq.orderTitle || enq.measurements?.orderTitle || '').toLowerCase().includes(q) ||
         String(enq.name || '').toLowerCase().includes(q) ||
         String(enq.phone || '').toLowerCase().includes(q) ||
         String(enq.service || '').toLowerCase().includes(q) ||
@@ -221,28 +242,72 @@ export default function AdminPage() {
     setTimeout(() => setCopiedId(null), 1800);
   };
 
+  useEffect(() => {
+    if (!isAdmin || notifiedOnceRef.current || dueAlerts.length === 0) return;
+    if (typeof window === 'undefined' || typeof window.Notification === 'undefined') return;
+    if (window.Notification.permission === 'granted') {
+      notifiedOnceRef.current = true;
+      try {
+        const urgent = dueAlerts[0];
+        new window.Notification(
+          `New Look Admin · ${dueAlerts.length} Due Date Alert${dueAlerts.length > 1 ? 's' : ''}`,
+          {
+            body: `${urgent.enq.orderNo || ''} ${urgent.enq.name}: ${urgent.alert.label} (${urgent.dueDate})`,
+          }
+        );
+      } catch {
+        // Ignore OS notification errors cleanly
+      }
+    }
+  }, [isAdmin, dueAlerts]);
+
+  const handleEnableNotifications = async () => {
+    if (typeof window === 'undefined' || typeof window.Notification === 'undefined') return;
+    try {
+      const perm = await window.Notification.requestPermission();
+      setNotifPermission(perm);
+      if (perm === 'granted' && dueAlerts.length > 0) {
+        const urgent = dueAlerts[0];
+        new window.Notification(
+          `New Look Admin · ${dueAlerts.length} Due Date Alert${dueAlerts.length > 1 ? 's' : ''}`,
+          {
+            body: `${urgent.enq.orderNo || ''} ${urgent.enq.name}: ${urgent.alert.label} (${urgent.dueDate})`,
+          }
+        );
+      }
+    } catch {
+      // Ignore permission rejection
+    }
+  };
+
   const buildStageMessage = (enq, stage) => {
+    const category = enq.gender || enq.measurements?.gender;
+    const fallbackTitle = normalizeWearCategory(category) === "Men's Wear" ? 'Mr.' : 'Mrs.';
+    const customerLabel = formatNameWithTitle(fallbackTitle, enq.name || 'Customer');
+    const orderRef = String(enq.orderNo || `NL-${String(enq.id || '').slice(-4)}` || '101').replace(
+      /^#/,
+      ''
+    );
+    const dueRaw =
+      enq.eventDate && enq.eventDate !== 'Flexible'
+        ? enq.eventDate
+        : enq.invoice?.dueDate || '';
+
     switch (stage) {
       case 'Welcome': {
-        const category = enq.gender || enq.measurements?.gender;
-        const fallbackTitle = normalizeWearCategory(category) === "Men's Wear" ? 'Mr.' : 'Mrs.';
-        const customerLabel = formatNameWithTitle(fallbackTitle, enq.name || 'Customer');
-        const orderRef = String(enq.orderNo || `NL-${String(enq.id || '').slice(-4)}` || '101').replace(
-          /^#/,
-          ''
-        );
-        return `Thank You for Choosing New Look Designer Studio! ✨ Welcome, dear ${customerLabel}. Your dress order (#${orderRef}) is confirmed. Need help with sizing or styling before we get started? Call ${STUDIO_INFO.phoneDisplay} (within 3 days).`;
+        const duePart = dueRaw ? ` (Due Date: ${dueRaw})` : '';
+        return `Thank You for Choosing New Look Designer Studio! ✨ Welcome, dear ${customerLabel}. Your dress order (#${orderRef})${duePart} is confirmed. Need help with sizing or styling before we get started? Call ${STUDIO_INFO.phoneDisplay} (within 3 days).`;
       }
       case 'Work Started':
-        return `Hello ${enq.name}, great news from New Look Designer Studio! ✂️✨ Our master tailors have started working on your "${enq.service}"${
-          enq.eventDate && enq.eventDate !== 'Flexible' ? ` (Target Date: ${enq.eventDate})` : ''
+        return `Hello ${customerLabel}, great news from New Look Designer Studio! ✂️✨ Our master tailors have started working on your "${enq.service}"${
+          dueRaw ? ` (Due Date: ${dueRaw})` : ''
         }. Call ${STUDIO_INFO.phoneDisplay} for any updates!`;
       case 'Completed':
-        return `Hello ${enq.name}, your bespoke "${enq.service}" from New Look Designer Studio is complete and ready for pickup! 👑 Thank you for choosing us.`;
+        return `Hello ${customerLabel}, your bespoke "${enq.service}" from New Look Designer Studio is complete and ready for pickup! 👑 Thank you for choosing us.`;
       case 'Thank You':
         return [
           'Thank You for Choosing New Look Designer Studio! ✨',
-          'Dear Valued Customer,',
+          `Dear ${customerLabel},`,
           '',
           'Thank you so much for trusting New Look Designer Studio with your fashion and styling needs! It was an absolute pleasure helping you look and feel your best. We hope you love your new outfit as much as we loved creating/styling it for you.',
           '',
@@ -258,7 +323,7 @@ export default function AdminPage() {
           'The Team at New Look Designer Studio',
         ].join('\n');
       default:
-        return `Hello ${enq.name}, following up on your "${enq.service}" order at New Look Designer Studio.`;
+        return `Hello ${customerLabel}, following up on your "${enq.service}" order at New Look Designer Studio.`;
     }
   };
 
@@ -306,7 +371,14 @@ export default function AdminPage() {
   const handleAddWalkIn = (e) => {
     e.preventDefault();
     if (!walkName.trim() || !walkPhone.trim()) return;
+    const customNo = walkOrderNo.trim()
+      ? walkOrderNo.trim()
+      : walkOrderTitle
+      ? applyOrderTitlePrefix(nextOrderNo, walkOrderTitle)
+      : nextOrderNo;
     addEnquiry({
+      orderNo: customNo,
+      orderTitle: walkOrderTitle,
       name: formatNameWithTitle(walkTitle, walkName),
       phone: walkPhone.trim(),
       gender: walkGender,
@@ -316,6 +388,8 @@ export default function AdminPage() {
     });
     setWalkTitle(getDefaultTitleForCategory(walkGender));
     setWalkTitleTouched(false);
+    setWalkOrderTitle('');
+    setWalkOrderNo('');
     setWalkName('');
     setWalkPhone('');
     setWalkDate('');
@@ -688,7 +762,34 @@ export default function AdminPage() {
                     />
                   </div>
                 </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                  <select
+                    aria-label="Walk-in Order Title"
+                    value={walkOrderTitle}
+                    onChange={(e) => {
+                      const nextTitle = e.target.value;
+                      setWalkOrderTitle(nextTitle);
+                      setWalkOrderNo((prev) =>
+                        applyOrderTitlePrefix(prev || nextOrderNo, nextTitle)
+                      );
+                    }}
+                    className="rounded-xl border border-[#C89B3C]/35 bg-[#09090C] px-3 py-2.5 text-sm text-[#F1D58A]"
+                  >
+                    <option value="">Order Title (Standard)</option>
+                    {ORDER_TITLES.map((t) => (
+                      <option key={t.code} value={t.full}>
+                        {t.full}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    aria-label="Walk-in Order Number"
+                    value={walkOrderNo}
+                    onChange={(e) => setWalkOrderNo(e.target.value)}
+                    placeholder={`Order No (${nextOrderNo})`}
+                    className="rounded-xl border border-[#C89B3C]/35 bg-[#09090C] px-3 py-2.5 text-sm font-semibold text-[#F1D58A]"
+                  />
                   <input
                     type="text"
                     required
@@ -771,6 +872,119 @@ export default function AdminPage() {
                 </div>
               </form>
             )}
+
+            {/* Due Date Notification & Alerts Panel */}
+            <div className="couture-frame rounded-2xl bg-[#141418] border border-[#C89B3C]/40 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAlertsPanel((v) => !v)}
+                  className="flex items-center gap-2.5 text-left cursor-pointer"
+                >
+                  <div
+                    className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
+                      dueAlerts.length > 0
+                        ? 'bg-[#2E1618] border-red-400/50 text-red-300'
+                        : 'bg-[#1E1E24] border-[#C89B3C]/40 text-[#F1D58A]'
+                    }`}
+                  >
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-crest text-[11px] uppercase tracking-[0.16em] text-[#F1D58A] font-bold">
+                      Notifications &amp; Due Date Alerts ({dueAlerts.length})
+                    </p>
+                    <p className="text-xs text-[#C9C1B2]">
+                      {dueAlerts.length > 0
+                        ? 'Orders overdue, due today, or due within 3 days require attention.'
+                        : 'All active order due dates are clear (nothing due in the next 3 days).'}
+                    </p>
+                  </div>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {notifPermission === 'default' && (
+                    <button
+                      type="button"
+                      onClick={handleEnableNotifications}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[#1E1E24] hover:bg-[#2A2A33] border border-[#C89B3C]/50 text-[#F1D58A] cursor-pointer"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      <span>Enable Browser Alerts</span>
+                    </button>
+                  )}
+                  {notifPermission === 'granted' && (
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0E241C] border border-[#48BB78]/45 text-[11px] font-semibold text-[#9AE6B4]">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Alerts Enabled</span>
+                    </span>
+                  )}
+                  {dueAlerts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAlertsPanel((v) => !v)}
+                      className="px-3 py-1 rounded-full border border-[#C89B3C]/35 text-[11px] text-[#C9C1B2] hover:text-white cursor-pointer"
+                    >
+                      {showAlertsPanel ? 'Hide' : 'Show Alerts'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {showAlertsPanel && dueAlerts.length > 0 && (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                  {dueAlerts.map(({ enq, dueDate, alert }) => {
+                    const badgeColor =
+                      alert.level === 'overdue'
+                        ? 'bg-red-950/80 border-red-400/60 text-red-200'
+                        : alert.level === 'today'
+                        ? 'bg-amber-950/80 border-amber-400/65 text-amber-200'
+                        : 'bg-[#2E210B] border-[#D4AF37]/60 text-[#F7DF99]';
+                    return (
+                      <div
+                        key={`alert-${enq.id}`}
+                        className="rounded-xl bg-[#09090C] border border-[#C89B3C]/30 p-3 flex flex-col justify-between gap-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#FFFDF9] truncate">
+                              {enq.orderNo ? `${enq.orderNo} · ` : ''}
+                              {enq.name}
+                            </p>
+                            <p className="text-[11px] text-[#C9C1B2] truncate">{enq.service}</p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${badgeColor}`}
+                          >
+                            <AlertTriangle className="w-2.5 h-2.5" />
+                            <span>{alert.shortLabel}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-[#C89B3C]/15">
+                          <span className="text-[#C9C1B2]">Due: {dueDate}</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery(enq.orderNo || enq.name)}
+                              className="px-2.5 py-0.5 rounded-full bg-[#1E1E24] hover:border-[#F1D58A] border border-[#C89B3C]/40 text-[#F1D58A] font-semibold cursor-pointer"
+                            >
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStageNotify(enq, normalizeOrderStatus(enq.status))}
+                              className="px-2.5 py-0.5 rounded-full bg-[#0E241C] border border-[#48BB78]/45 text-[#9AE6B4] font-semibold cursor-pointer"
+                            >
+                              Notify
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             {/* Notification Toast Banner */}
             {actionBanner && (
@@ -917,6 +1131,19 @@ export default function AdminPage() {
                 const displayStatus = normalizeOrderStatus(enq.status);
                 const badgeClass =
                   STATUS_BADGE_STYLES[displayStatus] || STATUS_BADGE_STYLES.Welcome;
+                const orderTitleLabel = formatOrderTitleBadge(
+                  enq.orderTitle || enq.measurements?.orderTitle
+                );
+                const cardRefImgs = Array.isArray(enq.referenceImages)
+                  ? enq.referenceImages
+                  : Array.isArray(enq.measurements?.referenceImages)
+                  ? enq.measurements.referenceImages
+                  : [];
+                const effectiveDueDate =
+                  enq.eventDate && enq.eventDate !== 'Flexible'
+                    ? enq.eventDate
+                    : enq.invoice?.dueDate || '';
+                const cardDueAlert = getDueDateAlertInfo(effectiveDueDate, displayStatus);
                 const telHref = `tel:+${normalizeIndianPhone(enq.phone) || enq.phone}`;
                 const topCount = Object.values(enq.measurements?.top || {}).filter((v) =>
                   String(v || '').trim()
@@ -938,14 +1165,76 @@ export default function AdminPage() {
                     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-3">
-                          {enq.orderNo && (
-                            <span className="px-2.5 py-0.5 rounded bg-[#D4AF37]/15 border border-[#C89B3C]/50 font-crest text-[10.5px] font-bold text-[#F1D58A]">
-                              {enq.orderNo}
+                          {editingOrderNoId === enq.id ? (
+                            <span className="inline-flex items-center gap-1">
+                              <input
+                                type="text"
+                                aria-label={`Edit order number for ${enq.name}`}
+                                value={draftOrderNo}
+                                onChange={(e) => setDraftOrderNo(e.target.value)}
+                                className="w-24 px-2 py-0.5 rounded bg-[#09090C] border border-[#F1D58A] font-crest text-[11px] font-bold text-[#F1D58A]"
+                              />
+                              <button
+                                type="button"
+                                aria-label="Save order number"
+                                onClick={() => {
+                                  if (draftOrderNo.trim()) {
+                                    updateEnquiry(enq.id, { orderNo: draftOrderNo.trim() });
+                                  }
+                                  setEditingOrderNoId(null);
+                                }}
+                                className="p-1 rounded bg-[#25D366] text-[#070709] cursor-pointer"
+                              >
+                                <Check className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Cancel order number edit"
+                                onClick={() => setEditingOrderNoId(null)}
+                                className="px-1.5 py-0.5 rounded bg-[#1E1E24] text-[#C9C1B2] text-[10px] cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#D4AF37]/15 border border-[#C89B3C]/50 font-crest text-[10.5px] font-bold text-[#F1D58A]">
+                              <span>{enq.orderNo || 'Set No.'}</span>
+                              <button
+                                type="button"
+                                title="Change Order Number"
+                                aria-label={`Change order number for ${enq.name}`}
+                                onClick={() => {
+                                  setEditingOrderNoId(enq.id);
+                                  setDraftOrderNo(enq.orderNo || '');
+                                }}
+                                className="text-[#F1D58A]/80 hover:text-white cursor-pointer"
+                              >
+                                <Pencil className="w-2.5 h-2.5" />
+                              </button>
+                            </span>
+                          )}
+                          {orderTitleLabel && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#241B0B] border border-[#F1D58A]/55 font-crest text-[10px] uppercase tracking-wider font-bold text-[#F7DF99]">
+                              {orderTitleLabel}
                             </span>
                           )}
                           <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#FFFDF9]">
                             {enq.name}
                           </h3>
+                          {cardDueAlert && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
+                                cardDueAlert.level === 'overdue'
+                                  ? 'bg-red-950/85 border-red-400/65 text-red-200'
+                                  : cardDueAlert.level === 'today'
+                                  ? 'bg-amber-950/85 border-amber-400/65 text-amber-200'
+                                  : 'bg-[#2E210B] border-[#D4AF37]/65 text-[#F7DF99]'
+                              }`}
+                            >
+                              <AlertTriangle className="w-3 h-3" />
+                              <span>{cardDueAlert.shortLabel}</span>
+                            </span>
+                          )}
                           {(enq.gender || enq.measurements?.gender) && (
                             <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/45 font-crest text-[10px] uppercase tracking-wider font-bold text-[#F1D58A]">
                               {enq.gender || enq.measurements?.gender}
@@ -978,6 +1267,19 @@ export default function AdminPage() {
                                 {Number(enq.invoice.grandTotal || 0).toLocaleString('en-IN')}
                               </span>
                             </span>
+                          )}
+                          {cardRefImgs.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingEnquiryId(enq.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/45 hover:border-[#F1D58A] text-[10.5px] font-semibold text-[#F1D58A] cursor-pointer"
+                            >
+                              <Camera className="w-3 h-3" />
+                              <span>
+                                {cardRefImgs.length} Ref{' '}
+                                {cardRefImgs.length === 1 ? 'Photo' : 'Photos'}
+                              </span>
+                            </button>
                           )}
                           <span className="text-xs text-[#C9C1B2]/75">{enq.createdAt}</span>
                         </div>

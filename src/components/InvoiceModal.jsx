@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   STUDIO_INFO,
+  ALL_DRESS_OPTIONS,
   buildCustomerWhatsAppLink,
   buildWhatsAppBusinessIntentLink,
   isMobileOrWebView,
@@ -438,6 +439,11 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                 </thead>
 
                 <tbody className="divide-y divide-[#C89B3C]/25">
+                  <datalist id="studio-dresses-datalist">
+                    {ALL_DRESS_OPTIONS.map((dress) => (
+                      <option key={dress} value={dress} />
+                    ))}
+                  </datalist>
                   {items.map((row, idx) => {
                     const { rs } = computeRowAmount(row);
                     return (
@@ -448,9 +454,10 @@ export default function InvoiceModal({ enquiry, onSave, onClose }) {
                         <td className="py-1.5 px-1 sm:px-3">
                           <input
                             type="text"
+                            list="studio-dresses-datalist"
                             value={row.particulars}
                             onChange={(e) => updateItem(row.id, 'particulars', e.target.value)}
-                            placeholder="Item / Stitching..."
+                            placeholder="Item / Dress..."
                             className="w-full min-w-0 bg-transparent px-1 py-1 font-medium text-[#0B1548] focus:outline-none focus:bg-[#EEF1F8] rounded"
                           />
                         </td>
