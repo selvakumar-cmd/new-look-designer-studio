@@ -406,6 +406,7 @@ export function StudioProvider({ children }) {
   };
 
   const dueAlerts = useMemo(() => {
+    if (!isAdmin) return [];
     return enquiries
       .map((enq) => {
         const dueDate =
@@ -417,7 +418,7 @@ export function StudioProvider({ children }) {
       })
       .filter(Boolean)
       .sort((a, b) => a.alert.daysLeft - b.alert.daysLeft);
-  }, [enquiries]);
+  }, [enquiries, isAdmin]);
 
   return (
     <StudioContext.Provider

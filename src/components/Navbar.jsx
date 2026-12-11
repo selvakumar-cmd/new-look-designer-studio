@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import { Menu, X, Sparkles, Shield } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
 
 export default function Navbar({ onOpenBooking }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
   const { isAdmin, archivePhotos, dueAlerts } = useStudio();
-  const alertCount = isAdmin ? dueAlerts.length : 0;
+  const alertCount = isAdmin && pathname.startsWith('/admin') ? dueAlerts.length : 0;
 
   const navItems = [
     { label: 'Home', to: '/' },

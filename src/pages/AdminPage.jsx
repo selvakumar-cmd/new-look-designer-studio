@@ -892,12 +892,12 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <p className="font-crest text-[11px] uppercase tracking-[0.16em] text-[#F1D58A] font-bold">
-                      Notifications &amp; Due Date Alerts ({dueAlerts.length})
+                      Admin Due Date Alerts · Internal Only ({dueAlerts.length})
                     </p>
                     <p className="text-xs text-[#C9C1B2]">
                       {dueAlerts.length > 0
-                        ? 'Orders overdue, due today, or due within 3 days require attention.'
-                        : 'All active order due dates are clear (nothing due in the next 3 days).'}
+                        ? 'Private studio reminder for Admin & Tailors only (hidden from customers) — orders due within 3 days or overdue.'
+                        : 'Private studio reminder for Admin only (hidden from customers) — no active orders due in the next 3 days.'}
                     </p>
                   </div>
                 </button>
@@ -972,10 +972,10 @@ export default function AdminPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleStageNotify(enq, normalizeOrderStatus(enq.status))}
-                              className="px-2.5 py-0.5 rounded-full bg-[#0E241C] border border-[#48BB78]/45 text-[#9AE6B4] font-semibold cursor-pointer"
+                              onClick={() => setEditingEnquiryId(enq.id)}
+                              className="px-2.5 py-0.5 rounded-full bg-[#1E1E24] border border-[#C89B3C]/40 hover:border-[#F1D58A] text-[#F1D58A] font-semibold cursor-pointer"
                             >
-                              Notify
+                              Order Form
                             </button>
                           </div>
                         </div>
